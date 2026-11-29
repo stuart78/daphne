@@ -6,30 +6,47 @@
  * for a hardened runtime fails outright on a machine with no certificate, which
  * would mean nobody could build the app without an Apple account.
  *
- * Three states, all of which produce a working build:
+ * Two states, and nothing in between:
  *
- *   no certificate      unsigned, same as before. Gatekeeper needs the
- *                       right-click Open workaround on other machines.
- *   certificate only    signed and hardened, but not notarised. Still blocked
- *                       on a machine that has never seen the app.
- *   certificate + notary  signed, hardened and stapled. Opens normally.
+ *   local      unsigned, for iterating on this machine. Opt in with
+ *              CSC_IDENTITY_AUTO_DISCOVERY=false, as `build:dir` and
+ *              `build:unsigned` do. Never leaves the machine.
+ *   shippable  signed, hardened, notarised and stapled. Opens normally
+ *              anywhere.
  *
- * Set CSC_IDENTITY_AUTO_DISCOVERY=false to force an unsigned build even when a
- * certificate is available, which is faster for local iteration.
+ * There used to be a third state, signed but not notarised, which this script
+ * produced silently whenever the notary credentials happened to be absent. It
+ * looks finished and is not: Gatekeeper refuses it on any machine that has
+ * never seen the app, exactly as it refuses an unsigned one. We do not ship
+ * un-notarised builds, so a signing build now fails rather than quietly
+ * handing back something that cannot go out.
  */
 
 const signing = process.env.CSC_IDENTITY_AUTO_DISCOVERY !== 'false';
 
-// electron-builder needs all three to talk to Apple's notary service. Missing
-// any one of them, notarising is skipped rather than failing the build.
+// electron-builder needs all three to talk to Apple's notary service.
 const notarizeReady = Boolean(
   process.env.APPLE_ID && process.env.APPLE_APP_SPECIFIC_PASSWORD && process.env.APPLE_TEAM_ID,
 );
 
 if (process.platform === 'darwin') {
-  if (!signing) console.log('[daphne] macOS: signing disabled, building unsigned');
-  else if (!notarizeReady) console.log('[daphne] macOS: signing, but not notarising');
-  else console.log('[daphne] macOS: signing and notarising');
+  if (!signing) {
+    console.log('[daphne] macOS: signing disabled, building unsigned for local use only');
+  } else if (!notarizeReady) {
+    throw new Error(
+      'Refusing to build an un-notarised macOS artifact.\n\n' +
+        'A signed build goes out to other people, and Gatekeeper blocks it on every\n' +
+        'machine that has not seen it before unless Apple has notarised it.\n\n' +
+        'Set all three before building:\n' +
+        '  APPLE_ID                      the Apple ID that owns the signing team\n' +
+        '  APPLE_TEAM_ID                 that team, e.g. the one on the Developer ID cert\n' +
+        '  APPLE_APP_SPECIFIC_PASSWORD   from appleid.apple.com, for that same Apple ID\n\n' +
+        'For a local build that will not be shared, use `pnpm --filter @oramics/shell\n' +
+        'run build:dir`, which sets CSC_IDENTITY_AUTO_DISCOVERY=false.',
+    );
+  } else {
+    console.log('[daphne] macOS: signing and notarising');
+  }
 }
 
 module.exports = {
