@@ -24,9 +24,17 @@
 
 const signing = process.env.CSC_IDENTITY_AUTO_DISCOVERY !== 'false';
 
-// electron-builder needs all three to talk to Apple's notary service.
+/*
+ * Two ways to reach Apple's notary service, handled in notarize.cjs.
+ *
+ * APPLE_KEYCHAIN_PROFILE names a profile saved by `xcrun notarytool
+ * store-credentials`, which keeps the app-specific password in the keychain
+ * instead of on a command line. That is the one to use on a developer machine.
+ * The three variables are the fallback, for CI, which has no keychain.
+ */
 const notarizeReady = Boolean(
-  process.env.APPLE_ID && process.env.APPLE_APP_SPECIFIC_PASSWORD && process.env.APPLE_TEAM_ID,
+  process.env.APPLE_KEYCHAIN_PROFILE ||
+    (process.env.APPLE_ID && process.env.APPLE_APP_SPECIFIC_PASSWORD && process.env.APPLE_TEAM_ID),
 );
 
 if (process.platform === 'darwin') {
@@ -37,10 +45,11 @@ if (process.platform === 'darwin') {
       'Refusing to build an un-notarised macOS artifact.\n\n' +
         'A signed build goes out to other people, and Gatekeeper blocks it on every\n' +
         'machine that has not seen it before unless Apple has notarised it.\n\n' +
-        'Set all three before building:\n' +
-        '  APPLE_ID                      the Apple ID that owns the signing team\n' +
-        '  APPLE_TEAM_ID                 that team, e.g. the one on the Developer ID cert\n' +
-        '  APPLE_APP_SPECIFIC_PASSWORD   from appleid.apple.com, for that same Apple ID\n\n' +
+        'Store the credentials once, then name the profile when you build:\n' +
+        '  xcrun notarytool store-credentials notary --apple-id <id> --team-id <team>\n' +
+        '  APPLE_KEYCHAIN_PROFILE=notary pnpm dist\n\n' +
+        'Or, where there is no keychain to read from, set all three:\n' +
+        '  APPLE_ID, APPLE_TEAM_ID, APPLE_APP_SPECIFIC_PASSWORD\n\n' +
         'For a local build that will not be shared, use `pnpm --filter @oramics/shell\n' +
         'run build:dir`, which sets CSC_IDENTITY_AUTO_DISCOVERY=false.',
     );
@@ -65,6 +74,9 @@ module.exports = {
   // and nothing caught it, because the app runs fine from source where the file
   // is simply there on disk.
   files: ['*.cjs', 'strings.*.json', 'renderer/**/*', 'package.json'],
+  // Notarising is done in the hook rather than by electron-builder, so that a
+  // keychain profile can be used instead of a password in the environment.
+  afterSign: 'notarize.cjs',
   publish: [{ provider: 'github', owner: 'stuart78', repo: 'daphne' }],
 
   mac: {
@@ -83,9 +95,9 @@ module.exports = {
     // packaging step before the notary ever runs.
     gatekeeperAssess: false,
     ...(signing ? {} : { identity: null }),
-    // `true`, not `{ teamId }`: electron-builder reads APPLE_TEAM_ID from the
-    // environment and warns that passing it in config is deprecated.
-    ...(signing && notarizeReady ? { notarize: true } : { notarize: false }),
+    // Always false: notarize.cjs does it, so that the credentials can come
+    // from the keychain. Leaving this true would notarise twice.
+    notarize: false,
   },
 
   dmg: {
