@@ -40,62 +40,62 @@ const raw: Dict = {
   // -------------------------------------------------------------------------
   'transport.group': 'Transport',
   'transport.rewind.label': 'Retour au début',
-  'transport.rewind.title': 'Ramène les têtes au début de la feuille.',
+  'transport.rewind.title': 'Revenir au début de la feuille.',
   'transport.play.label': 'Lecture',
-  'transport.play.title': 'Lance les têtes depuis leur position actuelle ({keys}).',
+  'transport.play.title': 'Lire à partir de la position actuelle ({keys}).',
   'transport.pause.label': 'Pause',
   'transport.pause.title':
-    "Met les têtes en pause et laisse la réverbération et l'écho s'éteindre ({keys}).",
+    "Mettre les têtes en pause et laisser la réverbération et l'écho s'éteindre ({keys}).",
   'transport.stop.label': 'Arrêt',
   'transport.stop.title':
-    "Fait taire les quatre timbres et vide la réverbération et l'écho d'un coup. Les têtes restent où elles sont.",
+    "Faire taire les quatre timbres et vider la réverbération et l'écho d'un coup. Les têtes restent où elles sont.",
 
   'bar.speed': 'Vitesse',
   'bar.speed.title':
-    'Fait tourner les têtes de lecture entre 0,1x et 3x. La hauteur monte et descend avec elles.',
+    'Faire tourner les têtes de lecture entre 0,1x et 3x. La hauteur monte et descend avec elles.',
   'bar.feedback': 'Rétroaction',
-  'bar.feedback.title': "Règle la part de l'écho qui est réinjectée, jusqu'à 95 %.",
+  'bar.feedback.title': "Régler la part de l'écho qui est réinjectée, jusqu'à 95 %.",
   'bar.bend': 'Inflexion',
-  'bar.bend.title': "Règle en cents la valeur des rails du haut et du bas, jusqu'à 400.",
+  'bar.bend.title': "Régler en cents la valeur des rails du haut et du bas, jusqu'à 400.",
   'bar.depth': 'Profondeur',
   'bar.depth.title':
-    "Règle en cents l'ampleur de chaque oscillation, jusqu'à 400. La bande en règle la vitesse.",
+    "Régler en cents l'ampleur de chaque oscillation, jusqu'à 400. La bande en règle la vitesse.",
   'bar.hz.empty': 'Aucune hauteur',
 
   // -------------------------------------------------------------------------
   // Fichiers
   // -------------------------------------------------------------------------
   'file.open': 'Ouvrir',
-  'file.open.title': 'Ouvre une pièce enregistrée.',
+  'file.open.title': 'Ouvrir une pièce enregistrée.',
   'file.save': 'Enregistrer',
-  'file.save.title': 'Enregistre cette pièce dans un fichier.',
+  'file.save.title': 'Enregistrer cette pièce dans un fichier.',
 
   'import.label': 'Importer',
   'import.scan': 'Numérisation ou photo…',
   'import.scan.title':
-    "Transcrit sur les bandes une photo ou une numérisation d'une feuille imprimée.",
+    "Transcrire sur les bandes une photo ou une numérisation d'une feuille imprimée.",
   'import.midi': 'Fichier MIDI…',
-  'import.midi.title': 'Transcrit un fichier MIDI sur les bandes.',
+  'import.midi.title': 'Transcrire un fichier MIDI sur les bandes.',
 
   'export.label': 'Exporter',
   'export.wav': 'Audio (WAV)…',
-  'export.wav.title': 'Joue la feuille une fois et en enregistre un fichier .wav.',
+  'export.wav.title': 'Jouer la feuille une fois et en enregistrer un fichier .wav.',
   'export.midi': 'MIDI…',
   'export.midi.title':
-    'Joue la feuille et enregistre les notes et les inflexions obtenues dans un fichier .mid.',
+    'Jouer la feuille et enregistrer les notes et les inflexions obtenues dans un fichier .mid.',
   'export.pdf.legal': 'Cette composition (PDF), Legal…',
-  'export.pdf.legal.title': 'Imprime ce dessin sur du papier 8,5 x 14 po.',
+  'export.pdf.legal.title': 'Imprimer ce dessin sur du papier 8,5 x 14 po.',
   'export.pdf.letter': 'Cette composition (PDF), Lettre…',
   'export.pdf.letter.title':
-    'Imprime ce dessin sur du papier 8,5 x 11 po. Les {seconds} secondes y tiennent toutes, à plus petite échelle.',
+    'Imprimer ce dessin sur du papier 8,5 x 11 po. Les {seconds} secondes y tiennent toutes, à plus petite échelle.',
   'export.blank.legal': 'Feuille vierge (PDF), Legal…',
-  'export.blank.legal.title': 'Imprime une feuille vide sur du papier 8,5 x 14 po, à distribuer.',
+  'export.blank.legal.title': 'Imprimer une feuille vide sur du papier 8,5 x 14 po, à distribuer.',
   'export.blank.letter': 'Feuille vierge (PDF), Lettre…',
-  'export.blank.letter.title': 'Imprime une feuille vide sur du papier 8,5 x 11 po.',
+  'export.blank.letter.title': 'Imprimer une feuille vide sur du papier 8,5 x 11 po.',
 
   'theme.title': 'Thème',
   'projector.label': 'Projecteur',
-  'projector.title': 'Ouvre une deuxième fenêtre à diriger vers un projecteur ({keys}).',
+  'projector.title': 'Ouvrir une deuxième fenêtre à diriger vers un projecteur ({keys}).',
 
   // -------------------------------------------------------------------------
   // Thèmes
@@ -118,25 +118,25 @@ const raw: Dict = {
   // -------------------------------------------------------------------------
   'tool.group': 'Outil',
   'tool.draw.label': 'Dessiner',
-  'tool.draw.title': 'Dessine à main levée.',
+  'tool.draw.title': 'Dessiner à main levée.',
   'tool.line.label': 'Ligne',
-  'tool.line.title': "Trace une ligne droite de l'appui au relâchement. Maj contraint l'angle.",
+  'tool.line.title': "Tracer une ligne droite de l'appui au relâchement. Maj contraint l'angle.",
   'tool.curve.label': 'Courbe',
   'tool.curve.title':
-    "Trace une courbe qui s'adoucit au départ et à l'arrivée. Maj contraint l'angle.",
+    "Tracer une courbe qui s'adoucit au départ et à l'arrivée. Maj contraint l'angle.",
   'tool.arc.label': 'Arc',
   'tool.arc.title':
-    "Trace une courbe exponentielle, raide du côté fort et qui s'aplatit vers le silence. Maj contraint l'angle.",
+    "Tracer une courbe exponentielle, raide du côté fort et qui s'aplatit vers le silence. Maj contraint l'angle.",
   'tool.erase.label': 'Effacer',
-  'tool.erase.title': 'Fait disparaître les tracés.',
+  'tool.erase.title': 'Faire disparaître les tracés.',
 
   'clear.title': 'Vider',
   'clear.all': 'Tout…',
-  'clear.all.title': 'Vide toutes les bandes et peint de nouvelles plaques ({keys}).',
-  'clear.lane.title': 'Vide la bande {lane}.',
+  'clear.all.title': 'Vider toutes les bandes et peindre de nouvelles plaques ({keys}).',
+  'clear.lane.title': 'Vider la bande {lane}.',
 
   'reading.label': 'Valeurs lues',
-  'reading.title': "Affiche les valeurs que l'analyseur relit à partir des tracés.",
+  'reading.title': "Afficher les valeurs que l'analyseur relit à partir des tracés.",
 
   // -------------------------------------------------------------------------
   // Fidélité
@@ -144,22 +144,22 @@ const raw: Dict = {
   'fidelity.label': 'Fidélité',
   'fidelity.servoScanner.label': 'Analyseur à spot mobile',
   'fidelity.servoScanner.title':
-    "Lit chaque plaque avec un spot lumineux qui met du temps à se déplacer, comme à l'origine. Désactivé, la forme d'onde est lue instantanément.",
+    "Lire chaque plaque avec un spot lumineux qui met du temps à se déplacer, comme à l'origine. Désactivé, la forme d'onde est lue instantanément.",
   'fidelity.linearPitchScale.label': 'Hauteur en hertz',
   'fidelity.linearPitchScale.title':
-    'Répartit la hauteur également en hertz, donc chaque octave occupe le double de la place de celle du dessous. Désactivé, la hauteur est répartie également par octave.',
+    'Répartir la hauteur également en hertz, donc chaque octave occupe le double de la place de celle du dessous. Désactivé, la hauteur est répartie également par octave.',
   'fidelity.relayLag.label': 'Retard des relais',
   'fidelity.relayLag.title':
-    'Retarde chaque changement de hauteur des quelques millisecondes que les relais mettaient à commuter.',
+    'Retarder chaque changement de hauteur des quelques millisecondes que les relais mettaient à commuter.',
   'fidelity.integerHzPitch.label': 'Hauteur en hertz entiers',
   'fidelity.integerHzPitch.title':
-    'Arrondit chaque hauteur au hertz entier, la seule chose que les bancs de relais pouvaient sélectionner.',
+    'Arrondir chaque hauteur au hertz entier, la seule chose que les bancs de relais pouvaient sélectionner.',
   'fidelity.opticalAmplitude.label': 'Amplitude optique',
   'fidelity.opticalAmplitude.title':
-    'Étale chaque changement de niveau sur quelques dizaines de millisecondes, comme le faisait la photorésistance.',
+    'Étaler chaque changement de niveau sur quelques dizaines de millisecondes, comme le faisait la photorésistance.',
   'fidelity.monoSum.label': 'Mono',
   'fidelity.monoSum.title':
-    "Somme les quatre timbres sur un seul canal. La machine d'origine avait une seule sortie.",
+    "Sommer les quatre timbres sur un seul canal. La machine d'origine avait une seule sortie.",
 
   // -------------------------------------------------------------------------
   // Chronologie et zoom
@@ -168,11 +168,11 @@ const raw: Dict = {
   'zoom.title':
     "Pincer, ou maintenir {mod} et faire défiler au-dessus d'une bande. Maj et défilement déplace le long de la feuille, comme le fait aussi le glissement de la règle.",
   'zoom.out.label': 'Zoom arrière',
-  'zoom.out.title': 'Affiche une plus grande partie de la feuille.',
+  'zoom.out.title': 'Afficher une plus grande partie de la feuille.',
   'zoom.in.label': 'Zoom avant',
-  'zoom.in.title': 'Affiche une plus petite partie de la feuille, plus en détail.',
+  'zoom.in.title': 'Afficher une plus petite partie de la feuille, plus en détail.',
   'zoom.fit.label': 'Ajuster toute la feuille',
-  'zoom.fit.title': 'Fait tenir les {seconds} secondes dans la fenêtre ({keys}).',
+  'zoom.fit.title': 'Faire tenir les {seconds} secondes dans la fenêtre ({keys}).',
 
   // -------------------------------------------------------------------------
   // Bandes
@@ -202,7 +202,7 @@ const raw: Dict = {
   // Phrased with "le son de" so that one string works for a strip whose name is
   // masculine (Vibrato, Délai, Défilement) and for one that is feminine
   // (Hauteur, Note, Octave, Amplitude, Réverbération).
-  'lane.mute.title': 'Coupe le son de {lane}.',
+  'lane.mute.title': 'Couper le son de {lane}.',
   'lane.mute.aria': 'Couper le son de {lane}',
   'lane.muted.title': "Le son de {lane} est coupé. Cliquer pour l'entendre de nouveau.",
   'lane.unmute.aria': 'Rétablir le son de {lane}',
@@ -213,13 +213,13 @@ const raw: Dict = {
   'vibrato.group': 'Ce que cette bande commande',
   'vibrato.vibrato.label': 'Vibrato',
   'vibrato.vibrato.title':
-    "Lit la position comme la vitesse de l'oscillation, jusqu'à {max} par seconde. Le rail du bas est sans oscillation, et la profondeur se règle dans la barre du haut.",
+    "Lire la position comme la vitesse de l'oscillation, jusqu'à {max} par seconde. Le rail du bas est sans oscillation, et la profondeur se règle dans la barre du haut.",
   'vibrato.bend.label': 'Inflexion',
   'vibrato.bend.title':
-    "Lit la position comme un écart de hauteur de part et d'autre du centre, comme la bande 8 a été construite. À {seconds} secondes par feuille, une oscillation dessinée serait plus fine qu'une main peut tracer.",
+    "Lire la position comme un écart de hauteur de part et d'autre du centre, comme la bande 8 a été construite. À {seconds} secondes par feuille, une oscillation dessinée serait plus fine qu'une main peut tracer.",
   'vibrato.delay.label': 'Délai',
   'vibrato.delay.title':
-    "Lit la position comme un temps d'écho, de {min} ms à {max} s. La machine d'origine n'avait pas de délai.",
+    "Lire la position comme un temps d'écho, de {min} ms à {max} s. La machine d'origine n'avait pas de délai.",
 
   // -------------------------------------------------------------------------
   // Réverbération
@@ -227,10 +227,10 @@ const raw: Dict = {
   'reverb.group': 'Espace de réverbération',
   'reverb.plate.label': 'Plaque',
   'reverb.plate.title':
-    "Simule une plaque d'acier, le type de réverbération le plus probable en studio à l'époque.",
+    "Simuler une plaque d'acier, le type de réverbération le plus probable en studio à l'époque.",
   'reverb.room.label': 'Salle',
   'reverb.room.title':
-    'Simule une petite salle, avec des premières réflexions et une courte queue.',
+    'Simuler une petite salle, avec des premières réflexions et une courte queue.',
 
   // -------------------------------------------------------------------------
   // Comment la hauteur est écrite
@@ -238,21 +238,21 @@ const raw: Dict = {
   'pitchmode.group': 'Mode de hauteur',
   'pitchmode.hertz.label': 'Hertz',
   'pitchmode.hertz.title':
-    'Lit la hauteur sur une seule bande, où la position donne la fréquence ({keys}).',
+    'Lire la hauteur sur une seule bande, où la position donne la fréquence ({keys}).',
   'pitchmode.notes.label': 'Notes',
   'pitchmode.notes.title':
-    "Lit la hauteur sur deux bandes, une pour la note et une pour l'octave ({keys}).",
+    "Lire la hauteur sur deux bandes, une pour la note et une pour l'octave ({keys}).",
 
   'markmode.group': 'Tracés',
   'markmode.dots.label': 'Points',
-  'markmode.dots.title': "Prend chaque point pour une note qui tient jusqu'au suivant ({keys}).",
+  'markmode.dots.title': "Prendre chaque point pour une note qui tient jusqu'au suivant ({keys}).",
   'markmode.lines.label': 'Lignes',
-  'markmode.lines.title': 'Suit la ligne et change de note au fil de ses mouvements ({keys}).',
+  'markmode.lines.title': 'Suivre la ligne et changer de note au fil de ses mouvements ({keys}).',
 
   'tuning.key': 'Tonique',
-  'tuning.key.title': 'Règle la note sur laquelle la gamme commence.',
+  'tuning.key.title': 'Régler la note sur laquelle la gamme commence.',
   'tuning.scale': 'Gamme',
-  'tuning.scale.title': 'Aligne les tracés sur les notes de cette gamme.',
+  'tuning.scale.title': 'Aligner les tracés sur les notes de cette gamme.',
 
   'note.0': 'Do',
   'note.1': 'Do#',
@@ -283,35 +283,35 @@ const raw: Dict = {
   // -------------------------------------------------------------------------
   'timbre.head':
     "Chaque plaque est un cycle de l'onde. Le spot d'analyse suit le bord supérieur de la peinture. Un trou laisse le spot tomber vers le bas, et un deuxième ruban au-dessus lui donne un nouveau bord à suivre.",
-  'timbre.character.title': 'Façonne le tracé engendré, du rond et sourd au pointu et brillant.',
+  'timbre.character.title': 'Façonner le tracé engendré, du rond et sourd au pointu et brillant.',
   'timbre.character.low': 'Rond',
   'timbre.character.high': 'Pointu',
   'timbre.wildness.title':
-    'Règle la fréquence des trous et des rubans superposés dans un tracé engendré.',
+    'Régler la fréquence des trous et des rubans superposés dans un tracé engendré.',
   'timbre.wildness.low': 'Calme',
   'timbre.wildness.high': 'Agité',
   'timbre.randomiseAll': 'Tout au hasard',
-  'timbre.randomiseAll.title': 'Peint un nouveau tracé sur les quatre plaques.',
+  'timbre.randomiseAll.title': 'Peindre un nouveau tracé sur les quatre plaques.',
   'timbre.name': 'Timbre {n}',
   'timbre.pan.left': 'G',
   'timbre.pan.right': 'D',
   'timbre.pan.aria': 'Panoramique du timbre {n}',
-  'timbre.pan.title': 'Place le son {position}. Double-cliquer pour centrer.',
+  'timbre.pan.title': 'Panoramique : {position}. Double-cliquer pour centrer.',
   'timbre.pan.mono.title':
     'Le mono est actif, donc le panoramique ne fait rien. Le déplacer désactive le mono.',
   'timbre.pan.centre': 'centre',
   'timbre.pan.left.at': '{percent} % à gauche',
   'timbre.pan.right.at': '{percent} % à droite',
-  'timbre.octave.title': "Décale le timbre {n} de ce nombre d'octaves par rapport à la note.",
+  'timbre.octave.title': "Décaler le timbre {n} de ce nombre d'octaves par rapport à la note.",
   'timbre.octave.aria': "Décalage d'octave du timbre {n}",
   'timbre.preset.placeholder': 'Préréglage',
-  'timbre.preset.title': 'Peint une forme de départ sur la plaque {n}.',
-  'timbre.slip.title': 'Règle la dérive du timbre {n} par rapport aux autres.',
+  'timbre.preset.title': 'Peindre une forme de départ sur la plaque {n}.',
+  'timbre.slip.title': 'Régler la dérive du timbre {n} par rapport aux autres.',
   'timbre.slip.aria': 'Dérive du timbre {n}',
   'timbre.randomise.label': 'Au hasard',
-  'timbre.randomise.title': 'Peint un nouveau tracé sur la plaque {n}.',
+  'timbre.randomise.title': 'Peindre un nouveau tracé sur la plaque {n}.',
   'timbre.unison.title':
-    'Dessine des copies désaccordées de ce timbre en orange. Cliquer pour revenir à une seule voix.',
+    'Dessiner des copies désaccordées de ce timbre en orange. Cliquer pour revenir à une seule voix.',
 
   'preset.sine': 'Sinus',
   'preset.saw': 'Dent de scie',

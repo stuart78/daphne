@@ -11,6 +11,18 @@ import { NOTES } from './notes.js';
 import { shellStrings } from './shell.js';
 
 const keys = Object.keys(en) as Key[];
+
+/**
+ * The keys that are hover tooltips.
+ *
+ * Two other kinds of key end in `.title` and are labels rather than tooltips:
+ * the title bar of a native save or open dialog ("Save performance"), and the
+ * name printed at the head of a drawing sheet ("Amplitude 1"). Neither takes a
+ * sentence.
+ */
+const tooltipKeys = keys.filter(
+  (k) => k.endsWith('.title') && !k.startsWith('dialog.') && !k.startsWith('role.'),
+);
 const placeholders = (s: string): string[] =>
   [...new Set(s.match(/\{\w+\}/g) ?? [])].sort();
 
@@ -102,23 +114,45 @@ test('the review notes point at keys that exist', () => {
  */
 test('every tooltip is a sentence rather than a fragment', () => {
   const opener = /^(How|What|Which|A |An |The |One |Two )/;
-  /*
-   * Two other kinds of key end in `.title` and are labels rather than
-   * tooltips: the title bar of a native save or open dialog ("Save
-   * performance"), and the name printed at the head of a drawing sheet
-   * ("Amplitude 1"). Neither takes a sentence.
-   */
-  const tooltips = keys.filter(
-    (k) => k.endsWith('.title') && !k.startsWith('dialog.') && !k.startsWith('role.'),
-  );
   for (const { id } of LOCALES) {
-    for (const key of tooltips) {
+    for (const key of tooltipKeys) {
       const value = translate(id, key);
       // The one-word names on the menu buttons: Theme, Clear, Language.
       if (!value.includes(' ')) continue;
       assert.ok(value.endsWith('.'), `${id} ${key} does not end in a full stop: ${value}`);
-      assert.ok(!opener.test(value), `${id} ${key} reads as a fragment: ${value}`);
+      if (id === 'en') {
+        assert.ok(!opener.test(value), `${id} ${key} reads as a fragment: ${value}`);
+      }
     }
+  }
+});
+
+/**
+ * French interface text uses the infinitive, where English uses the third
+ * person.
+ *
+ * Checked against the shipped translations of two audio applications. Ardour
+ * and Mixxx both write "Afficher", "Réinitialiser", "Aller au point de repère"
+ * and "Sauter au début", and neither has a tooltip that opens "Affiche" or
+ * "Va". Translating the English rule straight across produces French that
+ * reads as a machine describing itself, which is what this catches.
+ *
+ * A few legitimately open with something else: a state being reported ("Le son
+ * de Vibrato est coupé") and a noun label ("Panoramique : 40 % à gauche").
+ */
+test('French tooltips use the infinitive', () => {
+  const infinitive = /(er|ir|re|oir)$/;
+  const notAVerb = /^(Le |La |Les |Un |Une |Des |L'|Ce |Cette |Chaque )/;
+  const nounLabel = /^[^.]* :/;
+  for (const key of tooltipKeys) {
+    const value = translate('fr-CA', key);
+    if (!value.includes(' ')) continue;
+    if (notAVerb.test(value) || nounLabel.test(value)) continue;
+    const first = value.split(' ')[0]!.replace(/[^A-Za-zÀ-ÿ']/g, '');
+    assert.ok(
+      infinitive.test(first),
+      `${key} opens with "${first}", which is not an infinitive: ${value}`,
+    );
   }
 });
 
