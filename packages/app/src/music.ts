@@ -20,33 +20,47 @@
  */
 
 import { NOTE_ROWS, rowValue } from '@oramics/engine';
+import { t, type Key } from '@oramics/i18n';
 
 export type MarkMode = 'dots' | 'lines';
 
-export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+/**
+ * What the twelve rows are called, bottom row first.
+ *
+ * A function rather than a constant because the names are translated, and the
+ * French locale uses the fixed-do syllables rather than letters. Read it at
+ * render time or a language change leaves the old names on the rows.
+ */
+export const noteName = (row: number): string => t(`note.${row % 12}` as Key);
+
+export const noteNames = (): string[] =>
+  Array.from({ length: 12 }, (_, row) => noteName(row));
 
 /** Rows that are sharps, as on a keyboard's black keys. */
 export const SHARP_ROWS = new Set([1, 3, 6, 8, 10]);
 
 export interface Scale {
+  /** Also the second half of this scale's dictionary key. */
   id: string;
-  name: string;
   /** Semitones above the root that belong to the scale. */
   steps: number[];
 }
 
 export const SCALES: Scale[] = [
-  { id: 'chromatic', name: 'Chromatic', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
-  { id: 'major', name: 'Major', steps: [0, 2, 4, 5, 7, 9, 11] },
-  { id: 'minor', name: 'Minor', steps: [0, 2, 3, 5, 7, 8, 10] },
-  { id: 'harmonic-minor', name: 'Harmonic minor', steps: [0, 2, 3, 5, 7, 8, 11] },
-  { id: 'dorian', name: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10] },
-  { id: 'mixolydian', name: 'Mixolydian', steps: [0, 2, 4, 5, 7, 9, 10] },
-  { id: 'pentatonic', name: 'Pentatonic', steps: [0, 2, 4, 7, 9] },
-  { id: 'pentatonic-minor', name: 'Minor pentatonic', steps: [0, 3, 5, 7, 10] },
-  { id: 'blues', name: 'Blues', steps: [0, 3, 5, 6, 7, 10] },
-  { id: 'whole-tone', name: 'Whole tone', steps: [0, 2, 4, 6, 8, 10] },
+  { id: 'chromatic', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+  { id: 'major', steps: [0, 2, 4, 5, 7, 9, 11] },
+  { id: 'minor', steps: [0, 2, 3, 5, 7, 8, 10] },
+  { id: 'harmonic-minor', steps: [0, 2, 3, 5, 7, 8, 11] },
+  { id: 'dorian', steps: [0, 2, 3, 5, 7, 9, 10] },
+  { id: 'mixolydian', steps: [0, 2, 4, 5, 7, 9, 10] },
+  { id: 'pentatonic', steps: [0, 2, 4, 7, 9] },
+  { id: 'pentatonic-minor', steps: [0, 3, 5, 7, 10] },
+  { id: 'blues', steps: [0, 3, 5, 6, 7, 10] },
+  { id: 'whole-tone', steps: [0, 2, 4, 6, 8, 10] },
 ];
+
+/** What a scale is called, in the current language. */
+export const scaleName = (scale: Scale): string => t(`scale.${scale.id}` as Key);
 
 export const scaleById = (id: string): Scale => SCALES.find((s) => s.id === id) ?? SCALES[0]!;
 

@@ -293,10 +293,11 @@ test('the payload declares the field the app must find', () => {
   assert.equal(p.durationMs, 30_000);
 });
 
-test('every role id is a valid lookup and instructions fit the strip', () => {
+test('every role id is a valid lookup', () => {
   for (const role of ROLES) {
     assert.equal(getRole(role.id.toLowerCase()).id, role.id);
-    assert.ok(role.instructions.length <= 4, `${role.id} has too many instruction lines`);
+    // Instruction line counts and widths are checked in copy.test.ts, which
+    // has the font to measure them with.
   }
 });
 

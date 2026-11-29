@@ -16,7 +16,7 @@
  */
 
 import { machineBands, slidePanels, type Layout, type Rect } from './geometry.js';
-import { PITCH_MARKS, PITCH_MAX_HZ, getRole } from './roles.js';
+import { PITCH_MARKS, PITCH_MAX_HZ, getRole, referenceLineHeights } from './roles.js';
 
 /**
  * Half-height of the strip claimed around a printed rule, in millimetres.
@@ -84,9 +84,9 @@ export const sheetFurniture = (layout: Layout = 'FULL'): Rect[] => {
         out.push(dash(valueY(hz / PITCH_MAX_HZ)));
       }
     } else {
-      for (const ref of role.referenceLines ?? []) {
-        if (ref.at !== 0.5) continue; // the only one that survives at band scale
-        out.push(dash(valueY(ref.at)));
+      for (const at of referenceLineHeights(role)) {
+        if (at !== 0.5) continue; // the only one that survives at band scale
+        out.push(dash(valueY(at)));
       }
     }
 

@@ -15,6 +15,7 @@
     "test": "tsx --test src/*.test.ts"
   },
   "dependencies": {
+    "@oramics/i18n": "workspace:*",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4"
   },

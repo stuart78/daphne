@@ -241,3 +241,49 @@ test('the transport strip is left alone', () => {
   const result = importMidi(file([[noteOn(0, 60), noteOff(480, 60)]]), { columns: 100 });
   assert.ok([...result.lanes.TRN!].every((v) => Number.isNaN(v)));
 });
+
+// --- the vibrato strip -----------------------------------------------------
+
+/** Modulation wheel, CC 1. */
+const wheel = (tick: number, value: number, channel = 0): Ev => ({
+  tick,
+  bytes: [0xb0 | channel, 1, value],
+});
+
+/** Pitch bend, 14-bit, centred at 8192. */
+const pitchBend = (tick: number, value: number, channel = 0): Ev => ({
+  tick,
+  bytes: [0xe0 | channel, value & 0x7f, (value >> 7) & 0x7f],
+});
+
+const drawn = (lane: Float32Array | undefined): number[] =>
+  [...(lane ?? [])].filter((v) => Number.isFinite(v));
+
+test('the wheel becomes a wobble rate, and at rest means a steady note', () => {
+  const song = [[noteOn(0, 60), wheel(0, 0), wheel(240, 127), noteOff(960, 60)]];
+  const midi = importMidi(file(song), { duration: 2, columns: 200 });
+  assert.equal(midi.vibratoAs, 'rate');
+
+  const values = drawn(midi.lanes.VIB);
+  assert.ok(values.length > 0, 'the strip should have been written');
+  assert.ok(values[0]! < 0.01, `a wheel at rest should sit on the bottom rail, got ${values[0]}`);
+  assert.ok(Math.max(...values) > 0.95, 'a wheel at the top should ask for the fastest wobble');
+});
+
+test('a bend in Hertz mode stays in the pitch line and off the vibrato strip', () => {
+  // The bend is already in the frequency, so writing it here as well would
+  // bend the piece twice.
+  const song = [[noteOn(0, 60), pitchBend(0, 16383), noteOff(960, 60)]];
+  const midi = importMidi(file(song), { duration: 2, columns: 200 });
+  assert.equal(midi.vibratoAs, null);
+  assert.equal(drawn(midi.lanes.VIB).length, 0, 'nothing should reach the strip');
+  assert.ok(drawn(midi.lanes.PCH)[0]! > noteToHz(60) / PITCH_MAX_HZ, 'the bend should be in the pitch');
+});
+
+test('a bend on a note sheet goes to the strip, which is then read as a bend', () => {
+  // Note rows have nowhere to put it, so the strip carries it as a deviation.
+  const song = [[noteOn(0, 60), pitchBend(0, 16383), noteOff(960, 60)]];
+  const midi = importMidi(file(song), { duration: 2, columns: 200, pitch: 'notes' });
+  assert.equal(midi.vibratoAs, 'bend');
+  assert.ok(drawn(midi.lanes.VIB)[0]! > 0.9, 'a full bend up should reach the top of the strip');
+});

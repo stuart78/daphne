@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@oramics/engine": "workspace:*",
+    "@oramics/i18n": "workspace:*",
     "@oramics/midi": "workspace:*",
     "@oramics/template": "workspace:*",
     "@oramics/vision": "workspace:*",

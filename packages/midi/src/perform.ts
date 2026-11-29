@@ -17,7 +17,10 @@
  *   amplitude   the sounding note's velocity, in the timbre belonging to the
  *               part it came from, so an arrangement moving between parts
  *               changes timbre the way Oram would have by hand
- *   vibrato     the modulation wheel, or the pitch bend where there is no wheel
+ *   vibrato     the modulation wheel, as a wobble rate, which is what the wheel
+ *               asks for. A file with no wheel but a pitch bend hands the bend
+ *               to the same strip instead, and says so, so the app can put the
+ *               strip in Bend mode and read it as the deviation it is
  *   reverb      the reverb send, CC 91
  *
  * Nothing is written to the transport strip. A blank transport is normal speed,
@@ -70,6 +73,12 @@ export interface Performance {
   outOfRange: number;
   /** How many parts were found, and which timbre each was given. */
   timbres: Record<number, number>;
+  /**
+   * What was written to the vibrato strip, so the app can set the strip to
+   * match: a wobble rate from the wheel, a pitch deviation from the bend, or
+   * nothing at all.
+   */
+  vibratoAs: 'rate' | 'bend' | null;
 }
 
 /** Equal temperament, A440. The machine then rounds it to whole Hertz itself. */
@@ -123,6 +132,8 @@ export const perform = (song: Song, opts: PerformOptions = {}): Performance => {
   const wheels = song.controls.filter((c) => c.controller === 1);
   const reverbs = song.controls.filter((c) => c.controller === 91);
   const hasWheel = wheels.length > 0;
+  // A note sheet has nowhere else to put a bend; a Hertz sheet already has it.
+  const bendToStrip = !hasWheel && notes && bends.length > 0;
 
   let masked = 0;
   const seen = new Set<NoteEvent>();
@@ -176,18 +187,30 @@ export const perform = (song: Song, opts: PerformOptions = {}): Performance => {
     lanes[`AMP${timbre + 1}`]![i] = winner.velocity;
 
     /*
-     * Vibrato from the wheel where there is one, and from the bend where there
-     * is not. The lane is a deviation either side of centre, which is what the
-     * machine's vibrato strip is, so a wheel at rest reads as no wobble rather
-     * than as a wobble of nothing.
+     * The wheel is how much vibrato the player asked for, and the strip is how
+     * fast the pitch wobbles, so the wheel goes straight on: at rest it reads
+     * as the bottom rail, which is a steady note.
+     *
+     * A bend is a deviation rather than a rate, and in Hertz mode it is already
+     * in the pitch line above, so it is not written twice. Only a note sheet,
+     * whose rows cannot hold it, hands it to this strip, and then the strip is
+     * put into Bend mode to read it as what it is.
      */
     const wheel = hasWheel ? controlAt(wheels, at) : null;
-    if (wheel !== null) lanes.VIB![i] = 0.5 + wheel * 0.5;
-    else if (bend !== 0) lanes.VIB![i] = Math.max(0, Math.min(1, 0.5 + bend * 0.5));
+    if (wheel !== null) lanes.VIB![i] = Math.max(0, Math.min(1, wheel));
+    else if (bendToStrip) lanes.VIB![i] = Math.max(0, Math.min(1, 0.5 + bend * 0.5));
 
     const reverb = controlAt(reverbs, at);
     if (reverb !== null) lanes.REV![i] = reverb;
   }
 
-  return { lanes, used, rate, masked, outOfRange: unplayable.size, timbres };
+  return {
+    lanes,
+    used,
+    rate,
+    masked,
+    outOfRange: unplayable.size,
+    timbres,
+    vibratoAs: hasWheel ? 'rate' : bendToStrip ? 'bend' : null,
+  };
 };

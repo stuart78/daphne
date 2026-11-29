@@ -14,21 +14,31 @@
  * so there is nothing to flash.
  */
 
+import { t, type Key } from '@oramics/i18n';
+
 export type Theme = 'light' | 'sepia' | 'blueprint' | 'dark' | 'midnight' | 'phosphor';
 
 /**
  * The themes on offer, in the order the picker lists them: the light ones, then
  * the dark. Adding one means a palette in styles.css under
- * `:root[data-theme="..."]` and an entry here.
+ * `:root[data-theme="..."]`, an entry here, and a `theme.<id>.label` and
+ * `theme.<id>.note` in every locale.
+ *
+ * The name and the one-line note live in the dictionary rather than here, so
+ * they follow the language. Read them with `themeLabel` and `themeNote` at
+ * render time.
  */
-export const THEMES: { id: Theme; label: string; dark: boolean; note: string }[] = [
-  { id: 'light', label: 'Paper', dark: false, note: 'Light: the printed sheet' },
-  { id: 'sepia', label: 'Sepia', dark: false, note: 'Light: warm paper and brown ink' },
-  { id: 'blueprint', label: 'Blueprint', dark: false, note: 'Light: drawing-office blue' },
-  { id: 'dark', label: 'Charcoal', dark: true, note: 'Dark: the studio at night' },
-  { id: 'midnight', label: 'Midnight', dark: true, note: 'Dark: blue-black and cyan' },
-  { id: 'phosphor', label: 'Phosphor', dark: true, note: 'Dark: green on an oscilloscope' },
+export const THEMES: { id: Theme; dark: boolean }[] = [
+  { id: 'light', dark: false },
+  { id: 'sepia', dark: false },
+  { id: 'blueprint', dark: false },
+  { id: 'dark', dark: true },
+  { id: 'midnight', dark: true },
+  { id: 'phosphor', dark: true },
 ];
+
+export const themeLabel = (theme: Theme): string => t(`theme.${theme}.label` as Key);
+export const themeNote = (theme: Theme): string => t(`theme.${theme}.note` as Key);
 
 /** Where the chosen theme is kept, so it survives a quit. */
 const STORED = 'daphne:theme';

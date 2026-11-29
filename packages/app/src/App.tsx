@@ -14,9 +14,11 @@ import {
   type VibratoMode,
   ECHO_MAX_S,
   ECHO_MIN_S,
+  MAX_VIBRATO_HZ,
   echoSeconds,
   unisonRatios,
 } from '@oramics/engine';
+import { LOCALES, shellStrings, t, tnum } from '@oramics/i18n';
 import type { Layout, Paper } from '@oramics/template';
 
 import { AudioClient } from './audio/client.js';
@@ -29,11 +31,12 @@ import { decodeSession, encodeSession, type Session, type SessionSettings } from
 import { readMidiFile } from './midi.js';
 import {
   CHROMATIC,
-  NOTE_NAMES,
   SCALES,
   SHARP_ROWS,
   inScale,
+  noteNames,
   readRows,
+  scaleName,
   snapNote,
   type MarkMode,
   type Tuning,
@@ -55,6 +58,7 @@ import {
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
   makeAllLanes,
+  laneLabel,
   makeLane,
   paintSlide,
   smoothSlide,
@@ -63,11 +67,13 @@ import {
   type SlideShape,
 } from './lanes.js';
 import { DrawPad, type Tool } from './ui/DrawPad.js';
+import { useLocale } from './ui/locale.js';
 import { MenuButton } from './ui/MenuButton.js';
 import { PanDot } from './ui/PanDot.js';
 import { PaintPad } from './ui/PaintPad.js';
 import { Ruler } from './ui/Ruler.js';
-import { THEMES, applyTheme, initialTheme, type Theme } from './ui/theme.js';
+import { MOD, shortcut } from './ui/shortcuts.js';
+import { THEMES, applyTheme, initialTheme, themeLabel, themeNote, type Theme } from './ui/theme.js';
 import { FULL, follow, zoomAt, type View } from './ui/view.js';
 
 /** Matches the printed sheet: 300 mm of field at 10 mm/s. */
@@ -97,9 +103,19 @@ const ECHO_GUIDES = ECHO_GUIDE_S.map(
   (t) => Math.log(t / ECHO_MIN_S) / Math.log(ECHO_MAX_S / ECHO_MIN_S),
 );
 
+/** Guide lines on the vibrato lane, in wobbles per second. The lane is linear. */
+const VIBRATO_GUIDE_HZ = [2, 4, 6, 8];
+const VIBRATO_GUIDES = VIBRATO_GUIDE_HZ.map((hz) => hz / MAX_VIBRATO_HZ);
+
 /** A pan setting in words, for the tooltip. */
-const panLabel = (p: number): string =>
-  Math.abs(p) < 0.025 ? 'centre' : `${Math.round(Math.abs(p) * 100)}% ${p < 0 ? 'left' : 'right'}`;
+/** An error's message, for a status line that has to say something. */
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+const panLabel = (p: number): string => {
+  if (Math.abs(p) < 0.025) return t('timbre.pan.centre');
+  const percent = Math.round(Math.abs(p) * 100);
+  return t(p < 0 ? 'timbre.pan.left.at' : 'timbre.pan.right.at', { percent });
+};
 
 /** How far apart the detuned echoes are drawn on a slide, per cent of detune. */
 const GHOST_COLUMNS_PER_CENT = 1.4;
@@ -113,23 +129,27 @@ const NO_UNISON: Unison = { voices: 1, cents: 0 };
  * the painting alone and adds three. Neither of those two is anything the
  * machine could do: it had one spot per slide.
  */
-const PRESETS: { id: string; label: string; shape: SlideShape | null; unison: Unison }[] = [
-  { id: 'sine', label: 'Sine', shape: 'sine', unison: NO_UNISON },
-  { id: 'saw', label: 'Saw', shape: 'saw', unison: NO_UNISON },
-  { id: 'square', label: 'Square', shape: 'square', unison: NO_UNISON },
-  { id: 'supersaw', label: 'Supersaw', shape: 'saw', unison: { voices: 7, cents: 25 } },
-  { id: 'detune', label: 'Detune', shape: null, unison: { voices: 3, cents: 12 } },
+const PRESETS: {
+  id: 'sine' | 'saw' | 'square' | 'supersaw' | 'detune' | 'blank';
+  shape: SlideShape | null;
+  unison: Unison;
+}[] = [
+  { id: 'sine', shape: 'sine', unison: NO_UNISON },
+  { id: 'saw', shape: 'saw', unison: NO_UNISON },
+  { id: 'square', shape: 'square', unison: NO_UNISON },
+  { id: 'supersaw', shape: 'saw', unison: { voices: 7, cents: 25 } },
+  { id: 'detune', shape: null, unison: { voices: 3, cents: 12 } },
   // Clear glass. The spot has nothing to ride, so the timbre goes quiet: a way
   // to take a voice out without drawing its amplitude down to nothing.
-  { id: 'blank', label: 'Blank', shape: 'blank', unison: NO_UNISON },
+  { id: 'blank', shape: 'blank', unison: NO_UNISON },
 ];
 
 /** Slip settings, as words rather than a number nobody can hear in the abstract. */
-const SLIPS: { label: string; amount: number }[] = [
-  { label: 'Steady', amount: 0 },
-  { label: 'Drift', amount: 0.35 },
-  { label: 'Wander', amount: 0.7 },
-  { label: 'Loose', amount: 1 },
+const SLIPS: { id: 'steady' | 'drift' | 'wander' | 'loose'; amount: number }[] = [
+  { id: 'steady', amount: 0 },
+  { id: 'drift', amount: 0.35 },
+  { id: 'wander', amount: 0.7 },
+  { id: 'loose', amount: 1 },
 ];
 
 /**
@@ -284,6 +304,18 @@ const ArcIcon = (): JSX.Element => (
   </svg>
 );
 
+const LanguageIcon = (): JSX.Element => (
+  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false">
+    <circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    <path
+      d="M1.6 7 H12.4 M7 1.6 C 4.4 4 4.4 10 7 12.4 M7 1.6 C 9.6 4 9.6 10 7 12.4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.1"
+    />
+  </svg>
+);
+
 const TrashIcon = (): JSX.Element => (
   <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false">
     <path
@@ -397,6 +429,16 @@ export const App = (): JSX.Element => {
   const [echoFeedback, setEchoFeedback] = useState(DEFAULT_SETTINGS.echoFeedback);
   const [reverbSpace, setReverbSpace] = useState<ReverbSpace>(DEFAULT_SETTINGS.reverbSpace);
   const delay = vibratoMode === 'delay';
+  const bend = vibratoMode === 'bend';
+  /** What the height of the vibrato strip means, in the mode it is in. */
+  const vibratoHint = delay
+    ? t('lane.delay.hint', {
+        min: Math.round(echoSeconds(0) * 1000),
+        max: tnum(echoSeconds(1), 1),
+      })
+    : bend
+      ? t('lane.bend.hint')
+      : t('lane.vibrato.hint', { max: MAX_VIBRATO_HZ });
   /** The preset each timbre was last set from, or '' once it has been painted over. */
   const [presets, setPresets] = useState<string[]>(DEFAULT_SETTINGS.presets);
   const setPreset = (index: number, id: string): void =>
@@ -416,6 +458,23 @@ export const App = (): JSX.Element => {
   );
 
   const [theme, setTheme] = useState<Theme>(initialTheme);
+
+  /*
+   * The language. Held in state only so that changing it re-renders: the
+   * strings themselves come from a module variable inside `@oramics/i18n`,
+   * which `setLocale` has already updated by the time this render runs.
+   */
+  const [locale, setLocale] = useLocale();
+
+  /*
+   * The native menu and the file dialogs live in the main process, which has no
+   * access to the dictionary, so the window posts its strings across. Runs on
+   * mount as well as on every change: main comes up in whatever language the
+   * desktop is set to, which is not always the one that was picked here.
+   */
+  useEffect(() => {
+    void window.oramics?.setStrings(shellStrings(locale));
+  }, [locale]);
 
   // A layout effect, not a passive one: passive effects run children-first, so
   // the pads would repaint from the old palette before this landed.
@@ -546,6 +605,7 @@ export const App = (): JSX.Element => {
     shaded: Array.from({ length: NOTE_ROWS }, (_, r) => r).filter((r) =>
       tuning.scale === 'chromatic' ? SHARP_ROWS.has(r) : !inScale(r, tuning),
     ),
+    locale,
   });
   const transportMessage = (): ProjectorMessage => ({ kind: 'transport', heads, hz, playing });
   postAll.current = () => {
@@ -556,7 +616,7 @@ export const App = (): JSX.Element => {
   useEffect(() => {
     link.current?.post(lanesMessage());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lanes, tonal, pitchMode, tuning]);
+  }, [lanes, tonal, pitchMode, tuning, locale]);
 
   // ...and the read heads go at meter rate, carrying nothing bulky.
   useEffect(() => {
@@ -688,7 +748,7 @@ export const App = (): JSX.Element => {
     setPan((prev) => prev.map((p, i) => (i === index ? value : p)));
     if (fidelity.monoSum) {
       patchFidelity({ monoSum: false });
-      setStatus('Mono is off so the pan can be heard. Turn it back on to hear the machine as built.');
+      setStatus(t('status.mono.off'));
     }
   };
 
@@ -748,23 +808,23 @@ export const App = (): JSX.Element => {
   };
 
   const onExport = async (paper: Paper = 'legal'): Promise<void> => {
-    setStatus('building PDF…');
+    setStatus(t('status.pdf.building'));
     try {
       const path = await exportSessionPdf({ lanes, slides, layout, paper });
-      setStatus(path ? `saved ${path}` : 'export cancelled');
+      setStatus(path ? t('status.saved', { path }) : t('status.cancelled.export'));
     } catch (err) {
-      setStatus(`export failed: ${err instanceof Error ? err.message : String(err)}`);
+      setStatus(t('status.failed.export', { message: messageOf(err) }));
     }
   };
 
   /** The sheet with nothing on it: what a workshop prints and hands out. */
   const onBlank = async (paper: Paper = 'legal'): Promise<void> => {
-    setStatus('building the sheet…');
+    setStatus(t('status.sheet.building'));
     try {
       const path = await exportBlankPdf(undefined, layout, paper);
-      setStatus(path ? `saved ${path}` : 'cancelled');
+      setStatus(path ? t('status.saved', { path }) : t('status.cancelled'));
     } catch (err) {
-      setStatus(`failed: ${err instanceof Error ? err.message : String(err)}`);
+      setStatus(t('status.failed.sheet', { message: messageOf(err) }));
     }
   };
 
@@ -790,9 +850,9 @@ export const App = (): JSX.Element => {
   const onSave = async (): Promise<void> => {
     try {
       const path = await saveSession({ lanes, slides, settings: settings() });
-      setStatus(path ? `saved ${path}` : 'save cancelled');
+      setStatus(path ? t('status.saved', { path }) : t('status.cancelled.save'));
     } catch (err) {
-      setStatus(`save failed: ${err instanceof Error ? err.message : String(err)}`);
+      setStatus(t('status.failed.save', { message: messageOf(err) }));
     }
   };
 
@@ -805,9 +865,9 @@ export const App = (): JSX.Element => {
    */
   const onScan = async (): Promise<void> => {
     const file = await pickImage();
-    if (!file) return setStatus('import cancelled');
+    if (!file) return setStatus(t('status.cancelled.import'));
 
-    setStatus('reading the sheet…');
+    setStatus(t('status.scan.reading'));
     try {
       const scan = await scanImageFile(file);
       setLanes(scan.lanes);
@@ -826,14 +886,18 @@ export const App = (): JSX.Element => {
       const drawn = Object.entries(scan.coverage)
         .filter(([, c]) => c >= 0.01)
         .map(([role]) => role);
+      const sheet = scan.sheetId ?? t('status.scan.unnamed');
       setStatus(
         isBlank(scan)
-          ? `read ${scan.sheetId ?? 'the sheet'} but found no marks on it`
-          : `imported ${scan.sheetId ?? 'sheet'}: ${drawn.join(', ')} ` +
-              `(fit ${scan.fitMm.toFixed(2)} mm)`,
+          ? t('status.scan.blank', { sheet })
+          : t('status.scan.ok', {
+              sheet,
+              lanes: drawn.join(', '),
+              fit: tnum(scan.fitMm, 2),
+            }),
       );
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : String(err));
+      setStatus(messageOf(err));
     }
   };
 
@@ -847,9 +911,9 @@ export const App = (): JSX.Element => {
    */
   const onMidi = async (): Promise<void> => {
     const file = await pickMidi();
-    if (!file) return setStatus('import cancelled');
+    if (!file) return setStatus(t('status.cancelled.import'));
 
-    setStatus('reading the file…');
+    setStatus(t('status.file.reading'));
     try {
       // In Notes mode a MIDI file lands as notes and octaves, which is what it
       // is. In Hertz mode it lands as a frequency line, as before.
@@ -858,6 +922,9 @@ export const App = (): JSX.Element => {
       setPaper(null);
       setView(FULL);
       setGlobalSpeed(midi.rate);
+      // A wheel is a wobble rate and a bend is a deviation: the strip has to be
+      // reading what the file wrote on it, or the line means something else.
+      if (midi.vibratoMode) setVibratoMode(midi.vibratoMode);
 
       sendControlLanes(midi.lanes);
       client.current!.send({ type: 'globalSpeed', value: midi.rate });
@@ -865,7 +932,7 @@ export const App = (): JSX.Element => {
 
       setStatus(`${file.name}: ${midi.summary}`);
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : String(err));
+      setStatus(messageOf(err));
     }
   };
 
@@ -916,11 +983,11 @@ export const App = (): JSX.Element => {
   const onOpen = async (): Promise<void> => {
     try {
       const opened = await openSession(settings());
-      if (!opened) return setStatus('open cancelled');
+      if (!opened) return setStatus(t('status.cancelled.open'));
       applySession(opened.session);
-      setStatus(`opened ${opened.path}`);
+      setStatus(t('status.opened', { path: opened.path }));
     } catch (err) {
-      setStatus(`open failed: ${err instanceof Error ? err.message : String(err)}`);
+      setStatus(t('status.failed.open', { message: messageOf(err) }));
     }
   };
 
@@ -933,11 +1000,11 @@ export const App = (): JSX.Element => {
   const clearLane = (name: LaneName): void => updateLane(name, makeLane());
 
   const onClear = (): void => {
-    if (!window.confirm('Clear the sheet and start again? This cannot be undone.')) return;
+    if (!window.confirm(t('confirm.clear'))) return;
     applySession({ lanes: makeAllLanes(), slides: freshSlides(), settings: DEFAULT_SETTINGS });
     // Back to the top as well, or the heads carry on from wherever they were.
     client.current!.send({ type: 'transport', playing, rewind: true });
-    setStatus('cleared');
+    setStatus(t('status.cleared'));
   };
 
   /*
@@ -1108,25 +1175,35 @@ export const App = (): JSX.Element => {
     <div className="app">
       <header className="bar">
         <div className="controls">
-          <div className="segmented transport" role="group" aria-label="Transport">
-            <button onClick={rewind} title="Back to the start" aria-label="Rewind">
+          <div className="segmented transport" role="group" aria-label={t('transport.group')}>
+            <button
+              onClick={rewind}
+              title={t('transport.rewind.title')}
+              aria-label={t('transport.rewind.label')}
+            >
               <RewindIcon />
             </button>
             <button
               className={playing ? 'primary on' : 'primary'}
               onClick={togglePlay}
-              title={playing ? 'Pause: hold the heads, let the sound ring out (space)' : 'Play (space)'}
-              aria-label={playing ? 'Pause' : 'Play'}
+              title={t(playing ? 'transport.pause.title' : 'transport.play.title', {
+                keys: t('key.space'),
+              })}
+              aria-label={t(playing ? 'transport.pause.label' : 'transport.play.label')}
             >
               {playing ? <PauseIcon /> : <PlayIcon />}
             </button>
-            <button onClick={stop} title="Stop: silence everything at once" aria-label="Stop">
+            <button
+              onClick={stop}
+              title={t('transport.stop.title')}
+              aria-label={t('transport.stop.label')}
+            >
               <StopIcon />
             </button>
           </div>
 
-          <label>
-            Speed
+          <label title={t('bar.speed.title')}>
+            {t('bar.speed')}
             <input
               type="range"
               min={0.1}
@@ -1139,12 +1216,12 @@ export const App = (): JSX.Element => {
                 client.current!.send({ type: 'globalSpeed', value: v });
               }}
             />
-            <span className="value">{globalSpeed.toFixed(2)}x</span>
+            <span className="value">{tnum(globalSpeed, 2)}x</span>
           </label>
 
           {delay ? (
-            <label title="How much of the echo goes back round">
-              Feedback
+            <label title={t('bar.feedback.title')}>
+              {t('bar.feedback')}
               <input
                 type="range"
                 min={0}
@@ -1156,8 +1233,10 @@ export const App = (): JSX.Element => {
               <span className="value">{Math.round(echoFeedback * 100)}%</span>
             </label>
           ) : (
-            <label>
-              Vibrato
+            <label
+              title={t(bend ? 'bar.bend.title' : 'bar.depth.title')}
+            >
+              {t(bend ? 'bar.bend' : 'bar.depth')}
               <input
                 type="range"
                 min={0}
@@ -1174,62 +1253,78 @@ export const App = (): JSX.Element => {
             </label>
           )}
 
-          <span className="readout">{hz > 0 ? `${hz.toFixed(hz < 100 ? 1 : 0)} Hz` : '—'}</span>
+          <span className="readout">
+            {hz > 0 ? `${tnum(hz, hz < 100 ? 1 : 0)} Hz` : t('bar.hz.empty')}
+          </span>
         </div>
 
         <div className="controls right">
-          <button onClick={onOpen}>Open</button>
-          <button onClick={onSave}>Save</button>
+          <button onClick={onOpen} title={t('file.open.title')}>
+            {t('file.open')}
+          </button>
+          <button onClick={onSave} title={t('file.save.title')}>
+            {t('file.save')}
+          </button>
           <MenuButton
-            label="Import"
+            label={t('import.label')}
             items={[
-              { label: 'Scan or photo…', title: 'Read a photo or scan of a printed sheet', onSelect: () => void onScan() },
-              { label: 'MIDI file…', title: 'Read a MIDI file onto the strips', onSelect: () => void onMidi() },
+              { label: t('import.scan'), title: t('import.scan.title'), onSelect: () => void onScan() },
+              { label: t('import.midi'), title: t('import.midi.title'), onSelect: () => void onMidi() },
             ]}
           />
           <MenuButton
-            label="Export"
+            label={t('export.label')}
             items={[
-              { label: 'Audio (WAV)…', title: 'Render one pass of the sheet', onSelect: () => void onExportWav() },
-              { label: 'MIDI…', title: 'Render the sheet and write what it played', onSelect: () => void onExportMidi() },
+              { label: t('export.wav'), title: t('export.wav.title'), onSelect: () => void onExportWav() },
+              { label: t('export.midi'), title: t('export.midi.title'), onSelect: () => void onExportMidi() },
               {
-                label: 'Current composition (PDF), Legal…',
-                title: 'This drawing, printed on 8.5 x 14 paper',
+                label: t('export.pdf.legal'),
+                title: t('export.pdf.legal.title'),
                 onSelect: () => void onExport('legal'),
               },
               {
-                label: 'Current composition (PDF), Letter…',
-                title: 'The same sheet on 8.5 x 11: a whole 30 seconds, drawn smaller',
+                label: t('export.pdf.letter'),
+                title: t('export.pdf.letter.title', { seconds: DURATION_S }),
                 onSelect: () => void onExport('letter'),
               },
               {
-                label: 'Blank sheet (PDF), Legal…',
-                title: 'A sheet with nothing on it, to hand out',
+                label: t('export.blank.legal'),
+                title: t('export.blank.legal.title'),
                 onSelect: () => void onBlank('legal'),
               },
               {
-                label: 'Blank sheet (PDF), Letter…',
-                title: 'The same, on 8.5 x 11',
+                label: t('export.blank.letter'),
+                title: t('export.blank.letter.title'),
                 onSelect: () => void onBlank('letter'),
               },
             ]}
           />
           <MenuButton
             className="icon"
-            title="Theme"
+            title={t('theme.title')}
             label={<PaletteIcon />}
-            items={THEMES.map((t) => ({
-              label: t.label,
-              title: t.note,
-              checked: theme === t.id,
-              onSelect: () => setTheme(t.id),
+            items={THEMES.map((th) => ({
+              label: themeLabel(th.id),
+              title: themeNote(th.id),
+              checked: theme === th.id,
+              onSelect: () => setTheme(th.id),
+            }))}
+          />
+          <MenuButton
+            className="icon"
+            title={t('lang.title')}
+            label={<LanguageIcon />}
+            items={LOCALES.map((option) => ({
+              label: t(option.nameKey),
+              checked: locale === option.id,
+              onSelect: () => setLocale(option.id),
             }))}
           />
           <button
             className="icon"
             onClick={() => window.oramics?.toggleProjector()}
-            title="Projector window (⇧⌘P)"
-            aria-label="Projector"
+            title={t('projector.title', { keys: shortcut('P', true) })}
+            aria-label={t('projector.label')}
           >
             <ProjectorIcon />
           </button>
@@ -1238,22 +1333,22 @@ export const App = (): JSX.Element => {
 
       {/* One row for what the pointer does and what the machine is. */}
       <section className="tools">
-        <div className="segmented" role="group" aria-label="Tool">
+        <div className="segmented" role="group" aria-label={t('tool.group')}>
           {(
             [
-              ['draw', 'Draw', <PencilIcon key="draw" />, 'Draw freehand'],
-              ['line', 'Line', <LineIcon key="line" />, 'Press and drag for a straight line. Hold shift to snap the angle'],
-              ['curve', 'Curve', <CurveIcon key="curve" />, 'Press and drag for a curve that eases out and in. Hold shift to snap the angle'],
-              ['arc', 'Arc', <ArcIcon key="arc" />, 'Press and drag for an exponential: steep at the loud end, flattening towards silence. Hold shift to snap the angle'],
-              ['erase', 'Erase', <EraserIcon key="erase" />, 'Rub marks out'],
+              ['draw', <PencilIcon key="draw" />],
+              ['line', <LineIcon key="line" />],
+              ['curve', <CurveIcon key="curve" />],
+              ['arc', <ArcIcon key="arc" />],
+              ['erase', <EraserIcon key="erase" />],
             ] as const
-          ).map(([id, label, icon, hint]) => (
+          ).map(([id, icon]) => (
             <button
               key={id}
               className={tool === id ? 'icon on' : 'icon'}
               onClick={() => setTool(id)}
-              title={hint}
-              aria-label={label}
+              title={t(`tool.${id}.title`)}
+              aria-label={t(`tool.${id}.label`)}
               aria-pressed={tool === id}
             >
               {icon}
@@ -1262,48 +1357,55 @@ export const App = (): JSX.Element => {
         </div>
         <MenuButton
           className="icon"
-          title="Clear"
+          title={t('clear.title')}
           label={<TrashIcon />}
           items={[
-            { label: 'Everything…', title: 'Blank strips and fresh slides (⌘N)', onSelect: onClear },
-            ...LANE_DEFS.filter((def) => !def.notesOnly || tonal).map((def) => ({
-              label: tonal && def.name === 'pitch' ? 'Note' : def.label,
-              title: `Clear the ${def.label} strip`,
-              onSelect: () => clearLane(def.name),
-            })),
+            {
+              label: t('clear.all'),
+              title: t('clear.all.title', { keys: shortcut('N') }),
+              onSelect: onClear,
+            },
+            ...LANE_DEFS.filter((def) => !def.notesOnly || tonal).map((def) => {
+              const name = tonal && def.name === 'pitch' ? t('lane.note.label') : laneLabel(def);
+              return {
+                label: name,
+                title: t('clear.lane.title', { lane: name }),
+                onSelect: () => clearLane(def.name),
+              };
+            }),
           ]}
         />
 
         {(paper || tonal) && (
-          <label className="toggle" title="Show what the machine reads from the marks">
+          <label className="toggle" title={t('reading.title')}>
             <input
               type="checkbox"
               checked={showReading}
               onChange={(e) => setShowReading(e.target.checked)}
             />
-            Reading
+            {t('reading.label')}
           </label>
         )}
 
         <span className="divider" aria-hidden="true" />
-        <span className="muted">Fidelity</span>
+        <span className="muted">{t('fidelity.label')}</span>
         {(
           [
-            ['servoScanner', 'Flying-spot scanner'],
-            ['linearPitchScale', 'Pitch in Hertz'],
-            ['relayLag', 'Relay lag'],
-            ['integerHzPitch', 'Whole-Hertz pitch'],
-            ['opticalAmplitude', 'Optical amplitude'],
-            ['monoSum', 'Mono'],
+            'servoScanner',
+            'linearPitchScale',
+            'relayLag',
+            'integerHzPitch',
+            'opticalAmplitude',
+            'monoSum',
           ] as const
-        ).map(([key, label]) => (
-          <label key={key} className="toggle">
+        ).map((key) => (
+          <label key={key} className="toggle" title={t(`fidelity.${key}.title`)}>
             <input
               type="checkbox"
               checked={fidelity[key]}
               onChange={(e) => patchFidelity({ [key]: e.target.checked })}
             />
-            {label}
+            {t(`fidelity.${key}.label`)}
           </label>
         ))}
         {status && <span className="status">{status}</span>}
@@ -1317,26 +1419,23 @@ export const App = (): JSX.Element => {
           head={heads.pitch ?? null}
           theme={theme}
         />
-        <span
-          className="zoom"
-          title="Pinch, or hold ⌘ and scroll over a lane. Shift-scroll to move along, or drag the ruler."
-        >
-          <span className="value">{((view.to - view.from) * DURATION_S).toFixed(1)} s</span>
-          <span className="segmented" role="group" aria-label="Zoom">
+        <span className="zoom" title={t('zoom.title', { mod: MOD() })}>
+          <span className="value">{tnum((view.to - view.from) * DURATION_S, 1)} s</span>
+          <span className="segmented" role="group" aria-label={t('zoom.group')}>
             <button
               className="icon"
               onClick={() => setView((v) => zoomAt(v, 0.5, 2))}
               disabled={view.to - view.from >= 1}
-              title="Show more of the sheet"
-              aria-label="Zoom out"
+              title={t('zoom.out.title')}
+              aria-label={t('zoom.out.label')}
             >
               <ZoomIcon sign="out" />
             </button>
             <button
               className="icon"
               onClick={() => setView((v) => zoomAt(v, 0.5, 0.5))}
-              title="Show less of the sheet, in more detail"
-              aria-label="Zoom in"
+              title={t('zoom.in.title')}
+              aria-label={t('zoom.in.label')}
             >
               <ZoomIcon sign="in" />
             </button>
@@ -1345,8 +1444,8 @@ export const App = (): JSX.Element => {
             className="icon"
             onClick={() => setView(FULL)}
             disabled={view.to - view.from >= 1}
-            title="Fit the whole thirty seconds (⌘0)"
-            aria-label="Fit the whole sheet"
+            title={t('zoom.fit.title', { seconds: DURATION_S, keys: shortcut('0') })}
+            aria-label={t('zoom.fit.label')}
           >
             <FitIcon />
           </button>
@@ -1358,112 +1457,128 @@ export const App = (): JSX.Element => {
           const notes = tonal !== null && PITCH_LANES.has(def.name);
           const isNote = notes && def.name === 'pitch';
           const quiet = muted.includes(def.name);
+          /*
+           * The pitch strip is called Note while pitch is read as notes, and
+           * the vibrato strip is called Delay while it drives the echo. Worked
+           * out once here, because the name goes into the heading, the mute
+           * tooltip and the spoken label.
+           */
+          const laneName = isNote
+            ? t('lane.note.label')
+            : def.name === 'vibrato' && delay
+              ? t('lane.delay.label')
+              : laneLabel(def);
           return (
             <div className={quiet ? 'lane muted' : 'lane'} key={def.name}>
               <div className="lane-label">
-                <strong>
-                  {isNote ? 'Note' : def.name === 'vibrato' && delay ? 'Delay' : def.label}
-                </strong>
+                <strong>{laneName}</strong>
                 <span className="muted small">
                   {notes
-                    ? `one row per ${isNote ? 'note' : 'octave'}`
-                    : def.name === 'vibrato' && delay
-                      ? `height = echo time, ${Math.round(echoSeconds(0) * 1000)} ms to ${echoSeconds(1).toFixed(1)} s`
-                      : def.hint}
+                    ? t(isNote ? 'lane.note.hint' : 'lane.octave.hint')
+                    : def.name === 'vibrato'
+                      ? vibratoHint
+                      : t(def.hintKey)}
                 </span>
-                {def.pending && <span className="pending">not yet wired</span>}
+                {def.pending && <span className="pending">{t('lane.pending')}</span>}
                 <button
                   className={quiet ? 'icon mute on' : 'icon mute'}
                   onClick={() => toggleMute(def.name)}
-                  title={quiet ? `${def.label} is muted. Click to hear it again.` : `Mute ${def.label}`}
-                  aria-label={quiet ? `Unmute ${def.label}` : `Mute ${def.label}`}
+                  title={t(quiet ? 'lane.muted.title' : 'lane.mute.title', { lane: laneName })}
+                  aria-label={t(quiet ? 'lane.unmute.aria' : 'lane.mute.aria', { lane: laneName })}
                   aria-pressed={quiet}
                 >
                   {quiet ? <MutedIcon /> : <SoundIcon />}
                 </button>
                 {def.name === 'vibrato' && (
                   <div className="lane-tools">
-                    <div className="segmented" role="group" aria-label="What this strip drives">
+                    <div className="segmented" role="group" aria-label={t('vibrato.group')}>
                       <button
-                        className={delay ? '' : 'on'}
+                        className={vibratoMode === 'vibrato' ? 'on' : ''}
                         onClick={() => setVibratoMode('vibrato')}
-                        title="Strip 8 as built: height bends the pitch either side of the centre"
+                        title={t('vibrato.vibrato.title', { max: MAX_VIBRATO_HZ })}
                       >
-                        Vibrato
+                        {t('vibrato.vibrato.label')}
+                      </button>
+                      <button
+                        className={bend ? 'on' : ''}
+                        onClick={() => setVibratoMode('bend')}
+                        title={t('vibrato.bend.title', { seconds: DURATION_S })}
+                      >
+                        {t('vibrato.bend.label')}
                       </button>
                       <button
                         className={delay ? 'on' : ''}
                         onClick={() => setVibratoMode('delay')}
-                        title="The same line as an echo time. Not on the machine"
+                        title={t('vibrato.delay.title')}
                       >
-                        Delay
+                        {t('vibrato.delay.label')}
                       </button>
                     </div>
                   </div>
                 )}
                 {def.name === 'reverb' && (
                   <div className="lane-tools">
-                    <div className="segmented" role="group" aria-label="Reverb space">
+                    <div className="segmented" role="group" aria-label={t('reverb.group')}>
                       <button
                         className={reverbSpace === 'plate' ? 'on' : ''}
                         onClick={() => setReverbSpace('plate')}
-                        title="A steel plate, the likeliest thing the send reached"
+                        title={t('reverb.plate.title')}
                       >
-                        Plate
+                        {t('reverb.plate.label')}
                       </button>
                       <button
                         className={reverbSpace === 'room' ? 'on' : ''}
                         onClick={() => setReverbSpace('room')}
-                        title="A small room: early reflections and a short tail"
+                        title={t('reverb.room.title')}
                       >
-                        Room
+                        {t('reverb.room.label')}
                       </button>
                     </div>
                   </div>
                 )}
                 {def.name === 'pitch' && (
                   <div className="pitch-tools">
-                    <div className="segmented" role="group" aria-label="Pitch mode">
+                    <div className="segmented" role="group" aria-label={t('pitchmode.group')}>
                       <button
                         className={pitchMode === 'hertz' ? 'on' : ''}
                         onClick={() => setPitchMode('hertz')}
-                        title="One line, height is the frequency (⇧⌘H)"
+                        title={t('pitchmode.hertz.title', { keys: shortcut('H', true) })}
                       >
-                        Hertz
+                        {t('pitchmode.hertz.label')}
                       </button>
                       <button
                         className={pitchMode === 'notes' ? 'on' : ''}
                         onClick={() => setPitchMode('notes')}
-                        title="A note band and an octave band (⇧⌘H)"
+                        title={t('pitchmode.notes.title', { keys: shortcut('H', true) })}
                       >
-                        Notes
+                        {t('pitchmode.notes.label')}
                       </button>
                     </div>
                     {tonal && (
                       <>
-                        <div className="segmented" role="group" aria-label="Marks">
+                        <div className="segmented" role="group" aria-label={t('markmode.group')}>
                           <button
                             className={markMode === 'dots' ? 'on' : ''}
                             onClick={() => setMarkMode('dots')}
-                            title="Each mark sets a note that holds until the next (⇧⌘L)"
+                            title={t('markmode.dots.title', { keys: shortcut('L', true) })}
                           >
-                            Dots
+                            {t('markmode.dots.label')}
                           </button>
                           <button
                             className={markMode === 'lines' ? 'on' : ''}
                             onClick={() => setMarkMode('lines')}
-                            title="The note follows the line as it moves (⇧⌘L)"
+                            title={t('markmode.lines.title', { keys: shortcut('L', true) })}
                           >
-                            Lines
+                            {t('markmode.lines.label')}
                           </button>
                         </div>
-                        <label className="small">
-                          Key
+                        <label className="small" title={t('tuning.key.title')}>
+                          {t('tuning.key')}
                           <select
                             value={tuning.root}
                             onChange={(e) => setTuning((t) => ({ ...t, root: Number(e.target.value) }))}
                           >
-                            {NOTE_NAMES.map((name, i) => (
+                            {noteNames().map((name, i) => (
                               <option key={name} value={i}>
                                 {name}
                               </option>
@@ -1471,11 +1586,15 @@ export const App = (): JSX.Element => {
                           </select>
                           <select
                             value={tuning.scale}
-                            onChange={(e) => setTuning((t) => ({ ...t, scale: e.target.value }))}
+                            title={t('tuning.scale.title')}
+                            aria-label={t('tuning.scale')}
+                            onChange={(e) =>
+                              setTuning((prev) => ({ ...prev, scale: e.target.value }))
+                            }
                           >
                             {SCALES.map((scale) => (
                               <option key={scale.id} value={scale.id}>
-                                {scale.name}
+                                {scaleName(scale)}
                               </option>
                             ))}
                           </select>
@@ -1489,17 +1608,25 @@ export const App = (): JSX.Element => {
                 track={lanes[def.name]}
                 onChange={(t) => updateLane(def.name, t)}
                 head={heads[def.name] ?? null}
-                bipolar={def.bipolar && !(def.name === 'vibrato' && delay)}
+                // The vibrato strip is bipolar only where its height is a bend
+                // either side of the centre. A rate and an echo time both read
+                // up from the bottom rail, so they fill like an amplitude.
+                bipolar={def.bipolar && (def.name !== 'vibrato' || bend)}
                 fill={
-                  (def.name === 'vibrato' && delay) || (!def.bipolar && !PITCH_LANES.has(def.name))
+                  (def.name === 'vibrato' && !bend) ||
+                  (!def.bipolar && !PITCH_LANES.has(def.name))
                 }
                 guides={
                   notes
                     ? []
                     : def.name === 'pitch'
                       ? [0.11, 0.22, 0.44, 0.88]
-                      : def.name === 'vibrato' && delay
-                        ? ECHO_GUIDES
+                      : def.name === 'vibrato'
+                        ? delay
+                          ? ECHO_GUIDES
+                          : bend
+                            ? [0.5]
+                            : VIBRATO_GUIDES
                         : [0.5]
                 }
                 rows={
@@ -1508,7 +1635,7 @@ export const App = (): JSX.Element => {
                     : isNote
                       ? {
                           count: NOTE_ROWS,
-                          labels: NOTE_NAMES,
+                          labels: noteNames(),
                           // Chromatic shades the sharps, like a keyboard. With a
                           // scale chosen it shades the notes outside it instead,
                           // so the rows you can land on read at a glance.
@@ -1536,13 +1663,10 @@ export const App = (): JSX.Element => {
 
       <section className="timbres">
         <div className="timbres-head">
-          <span className="muted">
-            Each slide is one cycle of the wave. The spot rides the <em>top edge</em>; a gap
-            drops the spot, and a second ribbon gives the loop something to jump to.
-          </span>
+          <span className="muted">{t('timbre.head')}</span>
           <div className="slide-tools">
-            <label title="Spectral tilt of the generated stroke">
-              Round
+            <label title={t('timbre.character.title')}>
+              {t('timbre.character.low')}
               <input
                 type="range"
                 min={0}
@@ -1551,10 +1675,10 @@ export const App = (): JSX.Element => {
                 value={character}
                 onChange={(e) => setCharacter(Number(e.target.value))}
               />
-              Spiky
+              {t('timbre.character.high')}
             </label>
-            <label title="How often gaps and stacked ribbons appear">
-              Calm
+            <label title={t('timbre.wildness.title')}>
+              {t('timbre.wildness.low')}
               <input
                 type="range"
                 min={0}
@@ -1563,30 +1687,32 @@ export const App = (): JSX.Element => {
                 value={wildness}
                 onChange={(e) => setWildness(Number(e.target.value))}
               />
-              Wild
+              {t('timbre.wildness.high')}
             </label>
-            <button onClick={randomiseAll}>Randomise all</button>
+            <button onClick={randomiseAll} title={t('timbre.randomiseAll.title')}>
+              {t('timbre.randomiseAll')}
+            </button>
           </div>
         </div>
         <div className="timbres-grid">
           {slides.map((field, i) => (
             <div className="timbre" key={i}>
               <div className="lane-label">
-                <strong>Timbre {i + 1}</strong>
+                <strong>{t('timbre.name', { n: i + 1 })}</strong>
                 <span className="pan-group">
-                  <span className="muted small">L</span>
+                  <span className="muted small">{t('timbre.pan.left')}</span>
                   <PanDot
                     value={pan[i]!}
                     onChange={(v) => panTimbre(i, v)}
-                    label={`Pan timbre ${i + 1}`}
+                    label={t('timbre.pan.aria', { n: i + 1 })}
                     dim={fidelity.monoSum}
                     title={
                       fidelity.monoSum
-                        ? 'Pan. Mono is on, so this is not heard yet; moving it turns Mono off. Double-click to centre.'
-                        : `Pan: ${panLabel(pan[i]!)}. Double-click to centre.`
+                        ? t('timbre.pan.mono.title')
+                        : t('timbre.pan.title', { position: panLabel(pan[i]!) })
                     }
                   />
-                  <span className="muted small">R</span>
+                  <span className="muted small">{t('timbre.pan.right')}</span>
                 </span>
               </div>
               {/* The four controls as their own row, so the name and the pan
@@ -1597,8 +1723,8 @@ export const App = (): JSX.Element => {
                   <select
                     className="preset"
                     value={octaves[i]}
-                    title={`Timbre ${i + 1} plays this many octaves from the note`}
-                    aria-label={`Octave offset for timbre ${i + 1}`}
+                    title={t('timbre.octave.title', { n: i + 1 })}
+                    aria-label={t('timbre.octave.aria', { n: i + 1 })}
                     onChange={(e) =>
                       setOctaves((prev) =>
                         prev.map((o, k) => (k === i ? Number(e.target.value) : o)),
@@ -1616,46 +1742,46 @@ export const App = (): JSX.Element => {
                   <select
                     className="preset"
                     value={presets[i]}
-                    title={`A starting shape for timbre ${i + 1}`}
+                    title={t('timbre.preset.title', { n: i + 1 })}
                     onChange={(e) => applyPreset(i, e.target.value)}
                   >
                     <option value="" disabled>
-                      Preset
+                      {t('timbre.preset.placeholder')}
                     </option>
-                    {PRESETS.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.label}
+                    {PRESETS.map((preset) => (
+                      <option key={preset.id} value={preset.id}>
+                        {t(`preset.${preset.id}`)}
                       </option>
                     ))}
-                    <option value="smooth">Smooth it</option>
+                    <option value="smooth">{t('preset.smooth')}</option>
                   </select>
                 </span>
                 <span className="pick">
                   <select
                     className="preset"
                     value={slip[i]}
-                    title={`How far timbre ${i + 1} drifts from the others`}
-                    aria-label={`Slip for timbre ${i + 1}`}
+                    title={t('timbre.slip.title', { n: i + 1 })}
+                    aria-label={t('timbre.slip.aria', { n: i + 1 })}
                     onChange={(e) =>
                       setSlip((prev) => prev.map((v, k) => (k === i ? Number(e.target.value) : v)))
                     }
                   >
-                    {SLIPS.map((s) => (
-                      <option key={s.label} value={s.amount}>
-                        {s.label}
+                    {SLIPS.map((option) => (
+                      <option key={option.id} value={option.amount}>
+                        {t(`slip.${option.id}`)}
                       </option>
                     ))}
                   </select>
                 </span>
                 <button
                   className="dice"
-                  title={`Randomise timbre ${i + 1}`}
+                  title={t('timbre.randomise.title', { n: i + 1 })}
                   onClick={() => {
                     randomiseSlide(i);
                     setPreset(i, '');
                   }}
                 >
-                  Randomise
+                  {t('timbre.randomise.label')}
                 </button>
               </div>
               <div className="timbre-pad">
@@ -1677,7 +1803,7 @@ export const App = (): JSX.Element => {
                 {unison[i]!.voices > 1 && (
                   <button
                     className="unison-tag"
-                    title="Detuned copies of this timbre, drawn as the orange echoes. Click to go back to one voice."
+                    title={t('timbre.unison.title')}
                     onClick={() => setTimbreUnison(i, NO_UNISON)}
                   >
                     ×{unison[i]!.voices} ±{unison[i]!.cents}¢ ✕

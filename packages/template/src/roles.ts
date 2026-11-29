@@ -9,7 +9,20 @@
  * Every sheet shares the same field rectangle regardless of role. That is
  * deliberate: the extractor then has exactly one geometry to recover, and the
  * role only decides how the values inside that rectangle are interpreted.
+ *
+ * A role holds no words. The printed title, blurb, hint, rail labels and
+ * instruction lines come out of `@oramics/i18n`, because a sheet can be printed
+ * in French while the window is in English. Ask for them with `roleCopy(role,
+ * locale)`.
  */
+
+import {
+  formatNumber,
+  translate,
+  type Key,
+  type Locale,
+  type Params,
+} from '@oramics/i18n';
 
 export type FieldKind =
   /** 0 at the bottom rail, 1 at the top rail. */
@@ -33,23 +46,41 @@ export interface ReferenceLine {
   label: string;
 }
 
+/** Translate one key in the locale a sheet is being printed in. */
+type Tr = (key: Key, params?: Params) => string;
+
 export interface RoleDef {
   /** Short code embedded in the QR. Uppercase alphanumeric for QR alnum mode. */
   id: string;
-  /** Printed title. */
-  title: string;
-  /** One-line description of what this characteristic does to the sound. */
-  blurb: string;
   kind: FieldKind;
-  /** Which strip of the original machine this corresponds to, if any. */
-  historicalStrip?: string;
-  /** Imperative drawing instructions, printed in the footer strip of a solo sheet. */
-  instructions: string[];
-  /** One line, printed under the lane name on the combined sheet. Keep it short. */
-  shortHint: string;
+  /**
+   * Which `role.<family>.*` entries carry this role's words.
+   *
+   * The four amplitudes and the four waveform slides differ only by number, so
+   * each set of four shares one family and fills `{n}` from `index`.
+   */
+  family: string;
+  /** The `{n}` in a numbered family's title and blurb. */
+  index?: number;
+  /** How many `role.<family>.i0`, `i1`, ... instruction lines the footer has. */
+  lines: number;
   /** Labels down the right-hand edge of the field, bottom rail first. */
-  railLabels?: [bottom: string, top: string];
-  referenceLines?: ReferenceLine[];
+  rails?: (tr: Tr, locale: Locale) => [bottom: string, top: string];
+  referenceLines?: (tr: Tr, locale: Locale) => ReferenceLine[];
+}
+
+/** Everything a printed sheet needs to say, in one language. */
+export interface RoleCopy {
+  title: string;
+  blurb: string;
+  /** Which strip of the original machine this corresponds to, if any. */
+  historicalStrip: string;
+  /** One line, printed under the lane name on the combined sheet. */
+  shortHint: string;
+  /** Instructions, printed one per line in the footer strip of a solo sheet. */
+  instructions: string[];
+  railLabels: [bottom: string, top: string] | null;
+  referenceLines: ReferenceLine[];
 }
 
 /**
@@ -87,143 +118,101 @@ export const NEUME = {
   columnWidthMm: 10,
 } as const;
 
-const AMPLITUDE_INSTRUCTIONS = [
-  'Draw one continuous line. Its height is loudness: bottom rail is silence, top rail is full.',
-  'Leave the paper blank for silence. Fill solid below the line if you prefer — both read the same.',
-  'Sharp corners will be softened. The original used a light bulb and a photoresistor to set level,',
-  'so attacks always smear by a few tens of milliseconds. Draw the shape you want, not the shape you get.',
-];
-
 export const ROLES: RoleDef[] = [
-  ...[1, 2, 3, 4].map((n): RoleDef => ({
-    id: `AMP${n}`,
-    title: `Amplitude ${n}`,
-    blurb: `Loudness of timbre ${n} over time`,
-    kind: 'unipolar',
-    historicalStrip: `Strip ${3 + n} of 10`,
-    shortHint: 'height = loudness',
-    instructions: AMPLITUDE_INSTRUCTIONS,
-    railLabels: ['silence', 'full'],
-    referenceLines: [
-      { at: 0.5, label: '-6 dB' },
-      { at: 0.25, label: '-20 dB' },
-    ],
-  })),
+  ...[1, 2, 3, 4].map(
+    (n): RoleDef => ({
+      id: `AMP${n}`,
+      kind: 'unipolar',
+      family: 'AMP',
+      index: n,
+      lines: 4,
+      rails: (tr) => [tr('sheet.silence'), tr('sheet.full')],
+      referenceLines: () => [
+        { at: 0.5, label: '-6 dB' },
+        { at: 0.25, label: '-20 dB' },
+      ],
+    }),
+  ),
   {
     id: 'PCH',
-    title: 'Pitch',
-    blurb: 'Frequency over time, in cycles per second',
     kind: 'logpitch',
-    historicalStrip: 'Strips 1-4, reinterpreted',
-    shortHint: 'height = Hertz, linear',
-    instructions: [
-      'Draw a line. Its height is the frequency in Hertz, measured straight up the scale —',
-      'so each octave takes twice the height of the one below it. That is how the machine read pitch.',
-      'You need not draw the whole way across: the relays latch, so a frequency holds until you',
-      'change it. Use the neume sheet if you want to punch the binary yourself.',
-    ],
-    railLabels: ['0 Hz', `${PITCH_MAX_HZ} Hz`],
+    family: 'PCH',
+    lines: 4,
+    rails: () => ['0 Hz', `${PITCH_MAX_HZ} Hz`],
   },
   {
     id: 'NOTE',
-    title: 'Note',
-    blurb: 'Which of the twelve notes, C at the bottom',
     kind: 'notes',
-    historicalStrip: "Oram's 1976 design, as built by Richards",
-    shortHint: 'one row per note',
-    instructions: [
-      'Mark a row to choose a note. With dots, each mark holds until the next one;',
-      'with lines, the note follows the line as it moves. Either way the app snaps to the',
-      'nearest note, and to the key and scale you pick, so the rows are a guide, not a target.',
-    ],
-    railLabels: ['C', 'B'],
+    family: 'NOTE',
+    lines: 3,
+    // The bottom and top rows of the twelve, named in the sheet's language.
+    rails: (tr) => [tr('note.0'), tr('note.11')],
   },
   {
     id: 'OCT',
-    title: 'Octave',
-    blurb: 'Which octave the note is in, lowest at the bottom',
     kind: 'octaves',
-    historicalStrip: "Oram's 1976 design, as built by Richards",
-    shortHint: 'one row per octave',
-    instructions: [
-      'Mark a row to choose an octave. Leave it blank and the notes play around middle C.',
-    ],
-    railLabels: ['1', '8'],
+    family: 'OCT',
+    lines: 1,
+    rails: () => ['1', '8'],
   },
   {
     id: 'NEU',
-    title: 'Pitch — neumes',
-    blurb: 'Frequency in whole Hertz, weighted binary',
     kind: 'bcd',
-    historicalStrip: 'Strips 1-4 of 10',
-    shortHint: 'whole Hertz, in weighted binary',
-    instructions: [
-      'Write the frequency in the top row, one whole number of cycles per second per column.',
-      'Then fill the cells under each digit that add up to it. The weights are 1 2 4 2, not 8 4 2 1,',
-      'so 6 is 4+2, 8 is 2+4+2, and 4 is either the 4 on its own or both 2s — the machine cannot tell.',
-      'Columns are one second. Leave one blank to hold the previous pitch: the relays latch.',
-    ],
+    family: 'NEU',
+    lines: 4,
   },
   {
     id: 'VIB',
-    title: 'Vibrato',
-    blurb: 'Pitch wobble',
-    kind: 'bipolar',
-    historicalStrip: 'Strip 8 of 10',
-    shortHint: 'wobble around the centre',
-    instructions: [
-      'Draw a wobbly line. Distance from the centre line is how far the pitch bends;',
-      'how tightly you wobble is how fast. On the centre line, nothing happens.',
-      'Unlike the waveform sheet this one was drawn freehand on film — no solid fill needed.',
-      'Overall depth in cents is set in the app; this sheet is the shape.',
+    kind: 'unipolar',
+    family: 'VIB',
+    lines: 4,
+    /*
+     * The machine took the wobble itself off this strip, drawn as a wavy line.
+     * Its film ran at 100 mm/s, so five wobbles a second was 20 mm of pen. This
+     * sheet runs at a tenth of that to hold thirty seconds, which would make the
+     * same wobble 2 mm, finer than a hand draws. So the height is the rate and
+     * an oscillator does the wobbling. The drawn-wobble reading is still in the
+     * app, under Bend.
+     */
+    rails: (tr) => [tr('sheet.still'), tr('sheet.fast')],
+    referenceLines: (tr) => [
+      { at: 0.2, label: tr('sheet.perSecond', { n: 2 }) },
+      { at: 0.4, label: '4' },
+      { at: 0.6, label: '6' },
+      { at: 0.8, label: '8' },
     ],
-    railLabels: ['bend down', 'bend up'],
   },
   {
     id: 'REV',
-    title: 'Reverberation',
-    blurb: 'How much of the mix is sent to the plate',
     kind: 'unipolar',
-    historicalStrip: 'Strip 9 of 10',
-    shortHint: 'up = wetter',
-    instructions: [
-      'Draw one continuous line. Bottom rail is completely dry, top rail is fully wet.',
-      'This applies to the whole four-timbre mix, not to one voice.',
-      'Reverb tails outlast the line that made them — expect wet sound after you return to the floor.',
-    ],
-    railLabels: ['dry', 'wet'],
+    family: 'REV',
+    lines: 3,
+    rails: (tr) => [tr('sheet.dry'), tr('sheet.wet')],
   },
   {
     id: 'TRN',
-    title: 'Transport',
-    blurb: 'Speed of the read head itself',
     kind: 'unipolar',
-    historicalStrip: 'Strip 10 of 10',
-    shortHint: 'centre = normal speed',
-    instructions: [
-      'Draw one continuous line. The heavy centre line is normal speed; the top rail is double,',
-      'the bottom rail a tenth. Everything slows and speeds together, pitch included.',
-      'Careful: this sheet warps its own time axis, so the printed ruler stops being true',
-      'the moment you leave the centre line.',
+    family: 'TRN',
+    lines: 4,
+    // Decimals, so the mark has to follow the locale: 0,10x in French.
+    rails: (_tr, locale) => [
+      `${formatNumber(locale, 0.1, 2)}x`,
+      `${formatNumber(locale, 2, 2)}x`,
     ],
-    railLabels: ['0.10x', '2.00x'],
-    referenceLines: [{ at: 0.5, label: '1.00x  normal' }],
+    referenceLines: (tr, locale) => [
+      { at: 0.5, label: `${formatNumber(locale, 1, 2)}x  ${tr('sheet.normal')}` },
+    ],
   },
-  ...[1, 2, 3, 4].map((n): RoleDef => ({
-    id: `WAV${n}`,
-    title: `Waveform slide ${n}`,
-    blurb: `The tone colour of timbre ${n} — one single cycle`,
-    kind: 'cycle',
-    historicalStrip: 'Painted glass slide, not film',
-    shortHint: 'one cycle, left to right',
-    instructions: [
-      'This sheet is ONE CYCLE of a wave, not a stretch of time. Draw left to right without',
-      'doubling back — the scanner follows a contour and cannot read a line that loops over itself.',
-      'Start and end at the same height or you will hear a click once per cycle.',
-      'Fill solid below the line if you like: Oram painted these black underneath.',
-    ],
-    railLabels: ['-1', '+1'],
-  })),
+  ...[1, 2, 3, 4].map(
+    (n): RoleDef => ({
+      id: `WAV${n}`,
+      kind: 'cycle',
+      family: 'WAV',
+      index: n,
+      lines: 4,
+      rails: () => ['-1', '+1'],
+    }),
+  ),
 ];
 
 export const ROLES_BY_ID = new Map(ROLES.map((r) => [r.id, r]));
@@ -237,6 +226,42 @@ export const getRole = (id: string): RoleDef => {
   }
   return role;
 };
+
+/**
+ * Which strip of the original machine a numbered amplitude corresponds to.
+ *
+ * The four amplitudes are strips 4 to 7, after the four pitch strips.
+ */
+const stripNumber = (role: RoleDef): number => 3 + (role.index ?? 0);
+
+/** Everything a printed sheet has to say about one role, in one language. */
+export const roleCopy = (role: RoleDef, locale: Locale): RoleCopy => {
+  const tr: Tr = (key, params) =>
+    translate(locale, key, { n: role.index ?? 0, strip: stripNumber(role), ...params });
+
+  return {
+    title: tr(`role.${role.family}.title` as Key),
+    blurb: tr(`role.${role.family}.blurb` as Key),
+    historicalStrip: tr(`role.${role.family}.strip` as Key),
+    shortHint: tr(`role.${role.family}.hint` as Key),
+    instructions: Array.from({ length: role.lines }, (_, i) =>
+      tr(`role.${role.family}.i${i}` as Key),
+    ),
+    railLabels: role.rails?.(tr, locale) ?? null,
+    referenceLines: role.referenceLines?.(tr, locale) ?? [],
+  };
+};
+
+/**
+ * Where a role's dashed reference rules sit, as heights from 0 to 1.
+ *
+ * The extractor needs the positions and never the labels, so this asks for the
+ * copy in English and throws the words away. Every locale puts the rules at the
+ * same heights, because the heights come from the machine rather than from the
+ * language.
+ */
+export const referenceLineHeights = (role: RoleDef): number[] =>
+  roleCopy(role, 'en').referenceLines.map((ref) => ref.at);
 
 /** The ten film strips, in machine order — the default set for a full piece. */
 export const FULL_MACHINE: string[] = [

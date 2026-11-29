@@ -6,6 +6,8 @@
  * module — the overlay lands exactly on the band it came from.
  */
 
+import { getLocale, t } from '@oramics/i18n';
+
 import {
   buildDocument,
   makeSheetId,
@@ -89,7 +91,11 @@ export const buildSessionPdf = async (opts: ExportOptions): Promise<Uint8Array> 
     },
   ];
 
-  return buildDocument({ pages, title: `Daphne session — ${sheetId}` });
+  return buildDocument({
+    pages,
+    locale: getLocale(),
+    title: t('sheet.sessionTitle', { sheet: sheetId }),
+  });
 };
 
 /**

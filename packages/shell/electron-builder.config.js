@@ -47,7 +47,7 @@ module.exports = {
   // menu.cjs shipped a build whose main process died on `require` at startup,
   // and nothing caught it, because the app runs fine from source where the file
   // is simply there on disk.
-  files: ['*.cjs', 'renderer/**/*', 'package.json'],
+  files: ['*.cjs', 'strings.*.json', 'renderer/**/*', 'package.json'],
   publish: [{ provider: 'github', owner: 'stuart78', repo: 'daphne' }],
 
   mac: {

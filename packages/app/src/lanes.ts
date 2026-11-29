@@ -12,6 +12,7 @@ import {
   rowValue,
   type LaneName,
 } from '@oramics/engine';
+import { t, type Key } from '@oramics/i18n';
 import type { Layout } from '@oramics/template';
 
 export { SLIDE_WIDTH, SLIDE_HEIGHT };
@@ -30,8 +31,6 @@ export interface LaneDef {
   name: LaneName;
   /** Role id on the printed sheet, used as the PDF overlay key. */
   role: string;
-  label: string;
-  hint: string;
   /** Value the engine falls back to where nothing is drawn. */
   rest: number;
   /** Undrawn stretches sustain the last value instead of resting. */
@@ -40,6 +39,10 @@ export interface LaneDef {
   bipolar: boolean;
   /** Relative height, mirroring the printed band weights. */
   weight: number;
+  /** Dictionary key for the printed and on-screen name of the strip. */
+  labelKey: Key;
+  /** Dictionary key for the one-line hint under the name. */
+  hintKey: Key;
   /** Not yet wired to anything in the engine. */
   pending?: boolean;
   /** Only shown when pitch is read as notes. */
@@ -47,12 +50,12 @@ export interface LaneDef {
 }
 
 export const LANE_DEFS: LaneDef[] = [
-  { name: 'pitch', role: 'PCH', label: 'Pitch', hint: 'height = Hertz, linear', rest: 0.5, hold: true, bipolar: false, weight: 2.4 },
+  { name: 'pitch', role: 'PCH', labelKey: 'lane.pitch.label', hintKey: 'lane.pitch.hint', rest: 0.5, hold: true, bipolar: false, weight: 2.4 },
   {
     name: 'octave',
     role: 'OCT',
-    label: 'Octave',
-    hint: 'one row per octave',
+    labelKey: 'lane.octave.label',
+    hintKey: 'lane.octave.hint',
     rest: rowValue(DEFAULT_OCTAVE - LOWEST_OCTAVE, OCTAVE_ROWS),
     hold: true,
     bipolar: false,
@@ -60,14 +63,20 @@ export const LANE_DEFS: LaneDef[] = [
     weight: 2.1,
     notesOnly: true,
   },
-  { name: 'amp1', role: 'AMP1', label: 'Amplitude 1', hint: 'height = loudness', rest: 0, bipolar: false, weight: 1.4 },
-  { name: 'amp2', role: 'AMP2', label: 'Amplitude 2', hint: 'height = loudness', rest: 0, bipolar: false, weight: 1.4 },
-  { name: 'amp3', role: 'AMP3', label: 'Amplitude 3', hint: 'height = loudness', rest: 0, bipolar: false, weight: 1.4 },
-  { name: 'amp4', role: 'AMP4', label: 'Amplitude 4', hint: 'height = loudness', rest: 0, bipolar: false, weight: 1.4 },
-  { name: 'vibrato', role: 'VIB', label: 'Vibrato', hint: 'wobble around the centre', rest: 0.5, bipolar: true, weight: 1.1 },
-  { name: 'reverb', role: 'REV', label: 'Reverberation', hint: 'up = wetter', rest: 0, bipolar: false, weight: 1 },
-  { name: 'transport', role: 'TRN', label: 'Transport', hint: 'centre = normal speed', rest: 0.5, hold: true, bipolar: true, weight: 1 },
+  // The four amplitudes differ only by number, so they share one hint.
+  { name: 'amp1', role: 'AMP1', labelKey: 'lane.amp1.label', hintKey: 'lane.amp.hint', rest: 0, bipolar: false, weight: 1.4 },
+  { name: 'amp2', role: 'AMP2', labelKey: 'lane.amp2.label', hintKey: 'lane.amp.hint', rest: 0, bipolar: false, weight: 1.4 },
+  { name: 'amp3', role: 'AMP3', labelKey: 'lane.amp3.label', hintKey: 'lane.amp.hint', rest: 0, bipolar: false, weight: 1.4 },
+  { name: 'amp4', role: 'AMP4', labelKey: 'lane.amp4.label', hintKey: 'lane.amp.hint', rest: 0, bipolar: false, weight: 1.4 },
+  // The vibrato strip's hint depends on what it is driving, so App.tsx picks
+  // between lane.vibrato.hint, lane.bend.hint and lane.delay.hint instead.
+  { name: 'vibrato', role: 'VIB', labelKey: 'lane.vibrato.label', hintKey: 'lane.vibrato.hint', rest: 0.5, bipolar: true, weight: 1.1 },
+  { name: 'reverb', role: 'REV', labelKey: 'lane.reverb.label', hintKey: 'lane.reverb.hint', rest: 0, bipolar: false, weight: 1 },
+  { name: 'transport', role: 'TRN', labelKey: 'lane.transport.label', hintKey: 'lane.transport.hint', rest: 0.5, hold: true, bipolar: true, weight: 1 },
 ];
+
+/** What a strip is called, in the current language. */
+export const laneLabel = (def: LaneDef): string => t(def.labelKey);
 
 /**
  * One lane: a value per column, and which stroke put it there.

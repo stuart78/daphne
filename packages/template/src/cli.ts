@@ -10,7 +10,9 @@ import {
   paperScale,
   type Paper,
 } from './geometry.js';
-import { ROLES, getRole } from './roles.js';
+import { resolveLocale, translate } from '@oramics/i18n';
+
+import { ROLES, getRole, roleCopy } from './roles.js';
 import { makeSheetId, sheetPayload, soloPayload } from './payload.js';
 import { buildDocument, type GridStyle, type Page } from './render.js';
 
@@ -31,6 +33,7 @@ Options
   --list            Print the role table and exit.
   --sheet <id>      8-char id shared by every page of one piece. Default: random.
   --grid <style>    grey (default) | nonphoto
+  --lang <code>     en (default) | fr. The language printed on the sheets.
   --out <path>      Output PDF. Default: out/oramics-sheets.pdf
 
 Roles for --layout solo: ${ROLES.map((r) => r.id).join(', ')}
@@ -54,6 +57,7 @@ const main = async (): Promise<void> => {
       list: { type: 'boolean', default: false },
       sheet: { type: 'string' },
       grid: { type: 'string', default: 'grey' },
+      lang: { type: 'string', default: 'en' },
       out: { type: 'string', default: 'out/oramics-sheets.pdf' },
       help: { type: 'boolean', default: false },
     },
@@ -64,9 +68,15 @@ const main = async (): Promise<void> => {
     return;
   }
 
+  const locale = resolveLocale(values.lang);
+  if (values.lang !== 'en' && locale === 'en' && !values.lang?.startsWith('en')) {
+    throw new Error(`--lang must be en or fr, got "${values.lang}"`);
+  }
+
   if (values.list) {
     for (const r of ROLES) {
-      console.log(`  ${r.id.padEnd(6)} ${r.kind.padEnd(9)} ${r.title} — ${r.blurb}`);
+      const copy = roleCopy(r, locale);
+      console.log(`  ${r.id.padEnd(6)} ${r.kind.padEnd(9)} ${copy.title}: ${copy.blurb}`);
     }
     return;
   }
@@ -95,12 +105,18 @@ const main = async (): Promise<void> => {
       const role = getRole(id);
       pages.push({
         kind: 'solo',
-        options: { role, payload: soloPayload(sheetId, i + 1, role.id), gridStyle, paper },
+        options: {
+          role,
+          payload: soloPayload(sheetId, i + 1, role.id),
+          gridStyle,
+          paper,
+          locale,
+        },
       });
     });
   } else {
     const payload = sheetPayload(sheetId, undefined, layout === 'tonal' ? 'TONE' : 'FULL');
-    pages.push({ kind: 'machine', options: { payload, gridStyle, paper } });
+    pages.push({ kind: 'machine', options: { payload, gridStyle, paper, locale } });
   }
 
   // The binary pitch grid cannot shrink to a band — twelve bit rows plus a
@@ -109,11 +125,15 @@ const main = async (): Promise<void> => {
     const role = getRole('NEU');
     pages.push({
       kind: 'solo',
-      options: { role, payload: soloPayload(sheetId, 99, role.id), gridStyle, paper },
+      options: { role, payload: soloPayload(sheetId, 99, role.id), gridStyle, paper, locale },
     });
   }
 
-  const pdf = await buildDocument({ pages, title: `Oramics drawing sheets — ${sheetId}` });
+  const pdf = await buildDocument({
+    pages,
+    locale,
+    title: translate(locale, 'sheet.docTitle', { sheet: sheetId }),
+  });
 
   const outPath = resolve(process.cwd(), values.out);
   await mkdir(dirname(outPath), { recursive: true });

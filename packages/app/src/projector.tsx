@@ -8,10 +8,15 @@ import { StrictMode, useCallback, useEffect, useRef, useState, type JSX } from '
 import { createRoot } from 'react-dom/client';
 
 import { NOTE_ROWS, OCTAVE_ROWS, type PitchMode } from '@oramics/engine';
+import { setLocale, t } from '@oramics/i18n';
 
-import { LANE_DEFS, type LaneTrack } from './lanes.js';
-import { NOTE_NAMES } from './music.js';
+import { LANE_DEFS, laneLabel, type LaneTrack } from './lanes.js';
+import { noteNames } from './music.js';
 import { openProjectorLink } from './projectorLink.js';
+// Imported for its side effect: the stored language is applied before the first
+// render, the same way the editor window does it. The editor also sends its
+// language with every lanes message, which keeps the two windows together.
+import './ui/locale.js';
 import { eachRun } from './ui/runs.js';
 import './ui/styles.css';
 
@@ -59,9 +64,19 @@ const Projector = (): JSX.Element => {
           hz: 0,
           playing: false,
         };
-        return msg.kind === 'lanes'
-          ? { ...base, lanes: msg.lanes, pitchMode: msg.pitchMode, reading: msg.reading, shaded: msg.shaded }
-          : { ...base, heads: msg.heads, hz: msg.hz, playing: msg.playing };
+        if (msg.kind !== 'lanes') {
+          return { ...base, heads: msg.heads, hz: msg.hz, playing: msg.playing };
+        }
+        // Before the state update, so the repaint this triggers draws the
+        // strip names in the editor's language.
+        setLocale(msg.locale);
+        return {
+          ...base,
+          lanes: msg.lanes,
+          pitchMode: msg.pitchMode,
+          reading: msg.reading,
+          shaded: msg.shaded,
+        };
       });
     });
   }, []);
@@ -111,7 +126,7 @@ const Projector = (): JSX.Element => {
      * bands.
      */
     const names = defs.map((d) =>
-      (notes && d.name === 'pitch' ? 'Note' : d.label).toUpperCase(),
+      (notes && d.name === 'pitch' ? t('lane.note.label') : laneLabel(d)).toUpperCase(),
     );
     let nameSize = Math.max(11, Math.min(19, h * 0.022));
     const widest = (): number => {
@@ -152,7 +167,7 @@ const Projector = (): JSX.Element => {
             ctx.textBaseline = 'middle';
             ctx.textAlign = 'right';
             ctx.fillText(
-              def.name === 'pitch' ? NOTE_NAMES[r]! : String(r + 1),
+              def.name === 'pitch' ? noteNames()[r]! : String(r + 1),
               fieldX + fieldW - 6,
               top + rowH / 2,
             );
@@ -233,7 +248,7 @@ const Projector = (): JSX.Element => {
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillText(
-        (notes && def.name === 'pitch' ? 'Note' : def.label).toUpperCase(),
+        (notes && def.name === 'pitch' ? t('lane.note.label') : laneLabel(def)).toUpperCase(),
         gutter - 12,
         y + bandH / 2,
       );

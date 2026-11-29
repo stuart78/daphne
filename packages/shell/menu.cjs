@@ -8,6 +8,12 @@
  *
  * Setting a menu at all replaces Electron's default, so the standard roles have
  * to be listed back out or the window loses copy, paste, close and quit.
+ *
+ * The labels are passed in rather than written here. At launch they come from
+ * the JSON next to this file that matches the desktop language, and the
+ * renderer sends its own set the moment it is up, so picking a language in the
+ * window rebuilds the menu without a relaunch. The items declared with a
+ * `role` keep Electron's own translations and are left alone.
  */
 
 const { Menu, app, shell } = require('electron');
@@ -16,32 +22,45 @@ const isMac = process.platform === 'darwin';
 
 /**
  * @param {(command: string) => void} send Deliver a command to the editor window.
+ * @param {Record<string, string>} s Labels, keyed as in the dictionary.
  * @returns {Electron.Menu}
  */
-const buildMenu = (send) => {
+const buildMenu = (send, s) => {
   /** @type {Electron.MenuItemConstructorOptions} */
   const fileMenu = {
-    label: 'File',
+    label: s['menu.file'],
     submenu: [
-      { label: 'New', accelerator: 'CmdOrCtrl+N', click: () => send('clear') },
-      { label: 'Open…', accelerator: 'CmdOrCtrl+O', click: () => send('open') },
-      { label: 'Save…', accelerator: 'CmdOrCtrl+S', click: () => send('save') },
+      { label: s['menu.file.new'], accelerator: 'CmdOrCtrl+N', click: () => send('clear') },
+      { label: s['menu.file.open'], accelerator: 'CmdOrCtrl+O', click: () => send('open') },
+      { label: s['menu.file.save'], accelerator: 'CmdOrCtrl+S', click: () => send('save') },
       { type: 'separator' },
       {
-        label: 'Import Scan…',
+        label: s['menu.file.importScan'],
         accelerator: 'Shift+CmdOrCtrl+I',
         click: () => send('import-scan'),
       },
-      { label: 'Import MIDI…', accelerator: 'Shift+CmdOrCtrl+M', click: () => send('import-midi') },
       {
-        label: 'Blank Sheet PDF (Legal)…',
+        label: s['menu.file.importMidi'],
+        accelerator: 'Shift+CmdOrCtrl+M',
+        click: () => send('import-midi'),
+      },
+      {
+        label: s['menu.file.blankLegal'],
         accelerator: 'Shift+CmdOrCtrl+N',
         click: () => send('export-blank'),
       },
-      { label: 'Blank Sheet PDF (Letter)…', click: () => send('export-blank-letter') },
-      { label: 'Export PDF…', accelerator: 'Shift+CmdOrCtrl+E', click: () => send('export-pdf') },
-      { label: 'Export Audio…', accelerator: 'Shift+CmdOrCtrl+A', click: () => send('export-wav') },
-      { label: 'Export MIDI…', click: () => send('export-midi') },
+      { label: s['menu.file.blankLetter'], click: () => send('export-blank-letter') },
+      {
+        label: s['menu.file.exportPdf'],
+        accelerator: 'Shift+CmdOrCtrl+E',
+        click: () => send('export-pdf'),
+      },
+      {
+        label: s['menu.file.exportWav'],
+        accelerator: 'Shift+CmdOrCtrl+A',
+        click: () => send('export-wav'),
+      },
+      { label: s['menu.file.exportMidi'], click: () => send('export-midi') },
       // Windows and Linux have no application menu to hang Quit off.
       ...(isMac ? [] : [{ type: 'separator' }, { role: 'quit' }]),
     ],
@@ -49,29 +68,46 @@ const buildMenu = (send) => {
 
   /** @type {Electron.MenuItemConstructorOptions} */
   const viewMenu = {
-    label: 'View',
+    label: s['menu.view'],
     submenu: [
-      { label: 'Projector', accelerator: 'Shift+CmdOrCtrl+P', click: () => send('projector') },
+      {
+        label: s['menu.view.projector'],
+        accelerator: 'Shift+CmdOrCtrl+P',
+        click: () => send('projector'),
+      },
       { type: 'separator' },
       // Bound to the timeline rather than to page zoom. This app has one thing
       // you zoom, and it is not the interface.
-      { label: 'Zoom In', accelerator: 'CmdOrCtrl+Plus', click: () => send('zoom-in') },
-      { label: 'Zoom Out', accelerator: 'CmdOrCtrl+-', click: () => send('zoom-out') },
-      { label: 'Fit Whole Sheet', accelerator: 'CmdOrCtrl+0', click: () => send('zoom-fit') },
+      { label: s['menu.view.zoomIn'], accelerator: 'CmdOrCtrl+Plus', click: () => send('zoom-in') },
+      { label: s['menu.view.zoomOut'], accelerator: 'CmdOrCtrl+-', click: () => send('zoom-out') },
+      { label: s['menu.view.zoomFit'], accelerator: 'CmdOrCtrl+0', click: () => send('zoom-fit') },
       { type: 'separator' },
-      { label: 'Next Theme', accelerator: 'CmdOrCtrl+D', click: () => send('theme') },
+      { label: s['menu.view.theme'], accelerator: 'CmdOrCtrl+D', click: () => send('theme') },
       { type: 'separator' },
       // Shown for discovery only. The page handles Space itself so that it
       // still types into the key and scale pickers.
       {
-        label: 'Play or Pause',
+        label: s['menu.view.play'],
         accelerator: 'Space',
         registerAccelerator: false,
         click: () => send('play-stop'),
       },
-      { label: 'Stop', accelerator: 'Shift+Space', registerAccelerator: false, click: () => send('stop') },
-      { label: 'Pitch in Hertz or Notes', accelerator: 'Shift+CmdOrCtrl+H', click: () => send('pitch-mode') },
-      { label: 'Notes as Dots or Lines', accelerator: 'Shift+CmdOrCtrl+L', click: () => send('mark-mode') },
+      {
+        label: s['menu.view.stop'],
+        accelerator: 'Shift+Space',
+        registerAccelerator: false,
+        click: () => send('stop'),
+      },
+      {
+        label: s['menu.view.pitchMode'],
+        accelerator: 'Shift+CmdOrCtrl+H',
+        click: () => send('pitch-mode'),
+      },
+      {
+        label: s['menu.view.markMode'],
+        accelerator: 'Shift+CmdOrCtrl+L',
+        click: () => send('mark-mode'),
+      },
       { type: 'separator' },
       { role: 'reload' },
       { role: 'toggleDevTools' },
@@ -89,7 +125,7 @@ const buildMenu = (send) => {
       role: 'help',
       submenu: [
         {
-          label: 'Daphne on GitHub',
+          label: s['menu.help.github'],
           click: () => shell.openExternal('https://github.com/stuart78/daphne'),
         },
       ],
@@ -97,12 +133,17 @@ const buildMenu = (send) => {
   ]);
 };
 
-/** Install the menu. `send` is called with a command name on every item. */
-const installMenu = (send) => {
+/**
+ * Install the menu. `send` is called with a command name on every item.
+ *
+ * @param {(command: string) => void} send
+ * @param {Record<string, string>} strings
+ */
+const installMenu = (send, strings) => {
   // Unpackaged, app.name comes from package.json and the macOS menu bar would
   // read "@oramics/shell".
   app.setName('Daphne');
-  Menu.setApplicationMenu(buildMenu(send));
+  Menu.setApplicationMenu(buildMenu(send, strings));
 };
 
 module.exports = { installMenu };
