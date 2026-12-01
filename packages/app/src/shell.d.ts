@@ -1,3 +1,5 @@
+import type { ShellStrings } from '@oramics/i18n';
+
 /** The surface the Electron preload exposes. Absent when running in a plain browser. */
 export interface OramicsShell {
   /** Show a save dialog and write an export. Returns the path, or null if cancelled. */
@@ -8,6 +10,13 @@ export interface OramicsShell {
   openSession: () => Promise<{ path: string; text: string } | null>;
   /** Open or close the projector window on the external display. */
   toggleProjector: () => Promise<boolean>;
+  /**
+   * Tell main what language the window is in.
+   *
+   * Main rebuilds the application menu from these and uses them for the save
+   * and open dialogs, so the native chrome follows the picker in the window.
+   */
+  setStrings: (strings: ShellStrings) => Promise<void>;
   /** Keep the working session for next launch. */
   autosave: (text: string) => Promise<void>;
   /** The same, blocking, for when the window is closing. */

@@ -58,8 +58,11 @@ jobs:
           CSC_LINK: ${{ secrets.APPLE_CERT_P12 }}
           CSC_KEY_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
 
-          # Notarising. All three are needed; electron-builder.config.js skips
-          # the notary step if any are missing rather than failing the build.
+          # Notarising. All three are needed. electron-builder.config.js used to
+          # skip the notary step when they were missing, which produced a signed
+          # but un-notarised artifact that Gatekeeper blocks. It now throws
+          # instead, so a missing secret fails this job rather than uploading
+          # something nobody else can open.
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

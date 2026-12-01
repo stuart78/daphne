@@ -1,0 +1,417 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Daphne French Review</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Layout: a sticky control bar over a single column of review rows, each row
+     a stack of English, French and a correction box. Grounded in the app it
+     documents: drawing-sheet paper, the same vermilion the read head is drawn
+     in, and plan-drawing mono for the keys. */
+  :root {
+    --paper: #f7f4ed;
+    --card: #fffdf8;
+    --rule: #ddd6c7;
+    --ink: #1c1a17;
+    --muted: #6f6859;
+    --accent: #d4502a;
+    --accent-soft: #fbe8e1;
+    --answered: #2f6b4f;
+    --answered-soft: #e4f0e9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --paper: #0f0e11;
+      --card: #17161a;
+      --rule: #2d2a33;
+      --ink: #e8e4dd;
+      --muted: #918a9c;
+      --accent: #ff7a4d;
+      --accent-soft: #2a1710;
+      --answered: #7fd1a6;
+      --answered-soft: #122319;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --paper: #0f0e11;
+    --card: #17161a;
+    --rule: #2d2a33;
+    --ink: #e8e4dd;
+    --muted: #918a9c;
+    --accent: #ff7a4d;
+    --accent-soft: #2a1710;
+    --answered: #7fd1a6;
+    --answered-soft: #122319;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 4rem;
+  }
+
+  header.intro { padding-block: 2.5rem 1.5rem; border-bottom: 1px solid var(--rule); }
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    font-weight: 600;
+    margin: 0 0 .4rem;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .lede { max-width: 42rem; color: var(--muted); margin: 0 0 1rem; }
+  .lede strong { color: var(--ink); font-weight: 500; }
+  .counts { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .82rem; color: var(--muted); }
+  .counts b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* The control bar sits under the host's own chrome on a phone. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    background: var(--paper);
+  }
+  .bar {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 9;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    padding-block: .7rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+  }
+  .bar input[type='search'] {
+    flex: 1 1 13rem;
+    min-width: 0;
+    padding: .42rem .6rem;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--card);
+    color: inherit;
+    font: inherit;
+  }
+  .bar select, .bar button {
+    padding: .42rem .6rem;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--card);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .bar button.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  .bar button.go[disabled] { opacity: .45; cursor: default; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .42rem .6rem;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--card);
+    font-size: .85rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip input { accent-color: var(--accent); margin: 0; }
+  :where(button, select, input, textarea):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  h2.section {
+    font-size: .76rem;
+    font-weight: 600;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 2.2rem 0 .7rem;
+    padding-bottom: .3rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .row {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: .85rem 1rem;
+    margin-bottom: .55rem;
+    display: grid;
+    gap: .55rem;
+  }
+  .row.asked { border-left: 3px solid var(--accent); }
+  .row.edited { border-left: 3px solid var(--answered); }
+
+  .meta { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: baseline; }
+  .k {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: .74rem;
+    color: var(--accent);
+  }
+  .where { font-size: .76rem; color: var(--muted); }
+
+  .pair { display: grid; gap: .3rem; }
+  @media (min-width: 46rem) { .pair { grid-template-columns: 1fr 1fr; gap: .3rem 1.2rem; } }
+  .cell { min-width: 0; }
+  .tag {
+    display: block;
+    font-size: .64rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .1rem;
+  }
+  .txt { overflow-wrap: anywhere; }
+  .txt.fr { font-weight: 500; }
+  .was { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+  .ask {
+    background: var(--accent-soft);
+    border-radius: 3px;
+    padding: .5rem .65rem;
+    font-size: .88rem;
+  }
+  .ask b { color: var(--accent); font-weight: 600; }
+
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 2.3rem;
+    padding: .4rem .55rem;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--paper);
+    color: inherit;
+    font: inherit;
+    resize: vertical;
+  }
+  textarea:not(:placeholder-shown) { border-color: var(--answered); background: var(--answered-soft); }
+  .vars { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: .72rem; color: var(--muted); }
+
+  .out {
+    margin-top: 1.5rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--card);
+    padding: .9rem 1rem;
+  }
+  .out h3 { margin: 0 0 .5rem; font-size: .95rem; font-weight: 600; }
+  .out p { margin: 0 0 .6rem; color: var(--muted); font-size: .86rem; }
+  .out textarea { min-height: 11rem; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: .78rem; }
+  .empty { color: var(--muted); padding: 2rem 0; }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Daphne, French for Montreal</h1>
+    <p class="lede">
+      Every word the app shows on screen, prints on a drawing sheet, or puts in the
+      macOS menu bar. The French is a first pass in Quebec usage and needs your eye.
+      Type a correction under any row. Nothing is sent anywhere: when you are done,
+      press <strong>Collect corrections</strong> at the bottom and send back what it gives you.
+    </p>
+    <div class="counts">
+      <span><b id="c-total">0</b> strings</span>
+      <span><b id="c-ask">0</b> open questions</span>
+      <span><b id="c-sheet">0</b> on the printed sheets</span>
+      <span><b id="c-edit">0</b> corrections so far</span>
+    </div>
+  </header>
+
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search English, French or key">
+    <select id="section"><option value="">All sections</option></select>
+    <label class="chip"><input type="checkbox" id="only-ask"> Questions only</label>
+    <label class="chip"><input type="checkbox" id="only-changed"> Reworded English only</label>
+    <button type="button" class="go" id="collect">Collect corrections</button>
+  </div>
+
+  <div id="rows"><p class="empty">Loading the strings…</p></div>
+
+  <div class="out" id="out" hidden>
+    <h3>Your corrections</h3>
+    <p id="out-note"></p>
+    <textarea id="out-text" readonly spellcheck="false"></textarea>
+    <p style="margin:.6rem 0 0"><button type="button" class="chip" id="copy">Copy to clipboard</button> <span id="copied" style="color:var(--answered)"></span></p>
+  </div>
+</div>
+
+<script>
+  const STORE = 'daphne-fr-review-v1';
+  const rowsEl = document.getElementById('rows');
+  let data = [];
+  let edits = {};
+
+  try {
+    edits = JSON.parse(localStorage.getItem(STORE) || '{}');
+  } catch {
+    edits = {};
+  }
+  const remember = () => {
+    try {
+      localStorage.setItem(STORE, JSON.stringify(edits));
+    } catch {
+      // A private window refuses storage. The corrections still work for this
+      // sitting; they just will not survive a reload.
+    }
+  };
+
+  const esc = (s) =>
+    String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  const editCount = () =>
+    Object.values(edits).filter((e) => (e.fr || '').trim() || (e.note || '').trim()).length;
+
+  const setCounts = () => {
+    document.getElementById('c-total').textContent = data.length;
+    document.getElementById('c-ask').textContent = data.filter((d) => d.ask).length;
+    document.getElementById('c-sheet').textContent = data.filter((d) =>
+      d.key.startsWith('sheet.') || d.key.startsWith('role.') || d.key.startsWith('paper.'),
+    ).length;
+    document.getElementById('c-edit').textContent = editCount();
+  };
+
+  const visible = () => {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const section = document.getElementById('section').value;
+    const onlyAsk = document.getElementById('only-ask').checked;
+    const onlyChanged = document.getElementById('only-changed').checked;
+    return data.filter((d) => {
+      if (section && d.section !== section) return false;
+      if (onlyAsk && !d.ask) return false;
+      if (onlyChanged && !d.was) return false;
+      if (!q) return true;
+      return (d.en + ' ' + d.fr + ' ' + d.key + ' ' + d.was).toLowerCase().includes(q);
+    });
+  };
+
+  const render = () => {
+    const list = visible();
+    if (!list.length) {
+      rowsEl.innerHTML = '<p class="empty">Nothing matches that filter.</p>';
+      return;
+    }
+    let html = '';
+    let section = null;
+    for (const d of list) {
+      if (d.section !== section) {
+        section = d.section;
+        html += '<h2 class="section">' + esc(section.replace(/^\d+\s/, '')) + '</h2>';
+      }
+      const e = edits[d.key] || {};
+      const touched = (e.fr || '').trim() || (e.note || '').trim();
+      html +=
+        '<div class="row ' + (touched ? 'edited' : d.ask ? 'asked' : '') + '">' +
+        '<div class="meta"><span class="k">' + esc(d.key) + '</span>' +
+        (d.where ? '<span class="where">' + esc(d.where) + '</span>' : '') +
+        '</div>' +
+        (d.ask ? '<div class="ask"><b>Question.</b> ' + esc(d.ask) + '</div>' : '') +
+        '<div class="pair">' +
+        '<div class="cell"><span class="tag">English</span><div class="txt">' + esc(d.en) + '</div>' +
+        (d.was ? '<div class="txt was">' + esc(d.was) + '</div>' : '') +
+        '</div>' +
+        '<div class="cell"><span class="tag">French, proposed</span><div class="txt fr">' + esc(d.fr) + '</div></div>' +
+        '</div>' +
+        (d.vars ? '<div class="vars">Keep these exactly: ' + esc(d.vars) + '</div>' : '') +
+        '<div><textarea data-key="' + esc(d.key) + '" data-field="fr" placeholder="Better French (leave blank to accept)">' + esc(e.fr || '') + '</textarea></div>' +
+        '<div><textarea data-key="' + esc(d.key) + '" data-field="note" placeholder="Comment (optional)">' + esc(e.note || '') + '</textarea></div>' +
+        '</div>';
+    }
+    rowsEl.innerHTML = html;
+  };
+
+  rowsEl.addEventListener('input', (event) => {
+    const el = event.target;
+    if (el.tagName !== 'TEXTAREA') return;
+    const key = el.dataset.key;
+    edits[key] = edits[key] || {};
+    edits[key][el.dataset.field] = el.value;
+    el.closest('.row').classList.toggle(
+      'edited',
+      Boolean((edits[key].fr || '').trim() || (edits[key].note || '').trim()),
+    );
+    remember();
+    document.getElementById('c-edit').textContent = editCount();
+  });
+
+  for (const id of ['q', 'section', 'only-ask', 'only-changed']) {
+    document.getElementById(id).addEventListener('input', render);
+  }
+
+  const cell = (v) => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+
+  document.getElementById('collect').addEventListener('click', () => {
+    const changed = data.filter((d) => {
+      const e = edits[d.key] || {};
+      return (e.fr || '').trim() || (e.note || '').trim();
+    });
+    const out = document.getElementById('out');
+    const note = document.getElementById('out-note');
+    const text = document.getElementById('out-text');
+    out.hidden = false;
+    if (!changed.length) {
+      note.textContent = 'No corrections yet. Type into a row above, then press this again.';
+      text.value = '';
+    } else {
+      note.textContent =
+        changed.length + ' of ' + data.length + ' strings have a correction or a comment. ' +
+        'Copy the text below and send it back; it goes straight into the dictionary.';
+      text.value =
+        'key,english,french_proposed,french_corrected,comment\r\n' +
+        changed
+          .map((d) => {
+            const e = edits[d.key] || {};
+            return [d.key, d.en, d.fr, (e.fr || '').trim(), (e.note || '').trim()].map(cell).join(',');
+          })
+          .join('\r\n');
+    }
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    const text = document.getElementById('out-text');
+    const said = document.getElementById('copied');
+    try {
+      await navigator.clipboard.writeText(text.value);
+      said.textContent = 'Copied.';
+    } catch {
+      text.select();
+      said.textContent = 'Select all and copy.';
+    }
+    setTimeout(() => {
+      said.textContent = '';
+    }, 2500);
+  });
+
+  fetch('daphne-fr-review.json')
+    .then((r) => r.json())
+    .then((rows) => {
+      data = rows;
+      const select = document.getElementById('section');
+      for (const s of [...new Set(rows.map((r) => r.section))]) {
+        const option = document.createElement('option');
+        option.value = s;
+        option.textContent = s.replace(/^\d+\s/, '');
+        select.append(option);
+      }
+      setCounts();
+      render();
+    })
+    .catch(() => {
+      rowsEl.innerHTML = '<p class="empty">The string list did not load. Reload the page.</p>';
+    });
+</script>

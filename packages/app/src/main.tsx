@@ -2,6 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App.js';
+// Imported for its side effect: the stored language is applied at import, so
+// the first render is already in the right one. See ui/locale.ts.
+import './ui/locale.js';
 import { applyTheme, initialTheme } from './ui/theme.js';
 import './ui/styles.css';
 

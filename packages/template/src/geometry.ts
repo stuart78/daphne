@@ -22,9 +22,16 @@ export const PAGE = {
 /** Paper the sheet can be printed on. */
 export type Paper = 'legal' | 'letter';
 
-export const PAPER_SIZES: Record<Paper, { widthMm: number; heightMm: number; name: string }> = {
-  legal: { widthMm: 14 * MM_PER_INCH, heightMm: 8.5 * MM_PER_INCH, name: 'US Legal' },
-  letter: { widthMm: 11 * MM_PER_INCH, heightMm: 8.5 * MM_PER_INCH, name: 'US Letter' },
+/**
+ * The two sizes, in millimetres.
+ *
+ * What each one is called in prose lives in `@oramics/i18n` under
+ * `paper.legal` and `paper.letter`, because the name is printed and the
+ * millimetres are not.
+ */
+export const PAPER_SIZES: Record<Paper, { widthMm: number; heightMm: number }> = {
+  legal: { widthMm: 14 * MM_PER_INCH, heightMm: 8.5 * MM_PER_INCH },
+  letter: { widthMm: 11 * MM_PER_INCH, heightMm: 8.5 * MM_PER_INCH },
 };
 
 /**

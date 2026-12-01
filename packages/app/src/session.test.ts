@@ -162,3 +162,25 @@ test('the pitch settings come back, and an older file falls back to Hertz', () =
   delete parsed.settings.pitchMode;
   assert.equal(decodeSession(JSON.stringify(parsed), SETTINGS).settings.pitchMode, 'hertz');
 });
+
+test('a piece written before the vibrato strip changed keeps its bend', () => {
+  // Version 1 called the bend "vibrato", because that is what strip 8 did.
+  // Version 2 hands the name to the wobble rate, so an older file has to be
+  // read as what it was written as or every pitch line in it moves.
+  const parsed = JSON.parse(encodeSession(sample())) as {
+    version: number;
+    settings: Record<string, unknown>;
+  };
+  parsed.version = 1;
+  parsed.settings.vibratoMode = 'vibrato';
+  assert.equal(decodeSession(JSON.stringify(parsed), SETTINGS).settings.vibratoMode, 'bend');
+
+  // A file of this version means what it says.
+  const now = JSON.parse(encodeSession(sample())) as { settings: Record<string, unknown> };
+  now.settings.vibratoMode = 'vibrato';
+  assert.equal(decodeSession(JSON.stringify(now), SETTINGS).settings.vibratoMode, 'vibrato');
+
+  // And an old file that was in delay mode stays in delay mode.
+  parsed.settings.vibratoMode = 'delay';
+  assert.equal(decodeSession(JSON.stringify(parsed), SETTINGS).settings.vibratoMode, 'delay');
+});

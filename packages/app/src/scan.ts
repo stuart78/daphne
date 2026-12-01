@@ -11,6 +11,7 @@
  * separate "scanned" representation.
  */
 
+import { t } from '@oramics/i18n';
 import type { Layout } from '@oramics/template';
 import { importRgba, type ImportResult, type Rectified } from '@oramics/vision';
 
@@ -142,7 +143,7 @@ export const scanImageFile = async (file: Blob, maxEdge = 2400): Promise<ScanRes
 
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Could not read the image.');
+  if (!ctx) throw new Error(t('error.image'));
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 

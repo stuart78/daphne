@@ -11,6 +11,7 @@
  */
 
 import type { PitchMode } from '@oramics/engine';
+import type { Locale } from '@oramics/i18n';
 
 import type { LaneTrack } from './lanes.js';
 
@@ -28,6 +29,15 @@ export type ProjectorMessage =
       reading: { pitch: Float32Array; octave: Float32Array } | null;
       /** Note rows to shade: the sharps, or whatever is outside the key. */
       shaded: number[];
+      /**
+       * The language the editor is in.
+       *
+       * Sent with the lanes rather than with the transport, because it changes
+       * about as often as they do and the transport message goes out thirty
+       * times a second. The projector draws strip names, so a language change
+       * in the editor has to reach the wall.
+       */
+      locale: Locale;
     }
   | { kind: 'transport'; heads: Record<string, number>; hz: number; playing: boolean }
   | { kind: 'hello' };

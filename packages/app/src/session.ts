@@ -18,7 +18,7 @@
  * ```json
  * {
  *   "format": "daphne-performance",
- *   "version": 1,
+ *   "version": 2,
  *   "duration": 30,            // seconds the field represents
  *   "columns": 3000,           // samples per lane
  *   "lanes": {
@@ -42,7 +42,7 @@ import type { MarkMode } from './music.js';
 import { LANE_DEFS, LANE_SAMPLES, SLIDE_HEIGHT, SLIDE_WIDTH, makeAllLanes, type LaneMap } from './lanes.js';
 
 export const SESSION_FORMAT = 'daphne-performance';
-export const SESSION_VERSION = 1;
+export const SESSION_VERSION = 2;
 export const SESSION_EXTENSION = 'daphne';
 
 /** Decimal places kept per sample. A lane is 3000 columns over 300 mm of paper. */
@@ -309,6 +309,14 @@ export const decodeSession = (text: string, fallback: SessionSettings): Session 
   if (!Array.isArray(settings.slip) || settings.slip.length !== fallback.slip.length) {
     settings.slip = fallback.slip;
   }
+  /*
+   * Version 1 called the bend "vibrato": the strip was the pitch offset itself,
+   * since that is what strip 8 did. Version 2 hands that name to the wobble
+   * rate, which is the one a 30-second sheet can actually carry, and gives the
+   * old behaviour its own name. A piece written before the change keeps the
+   * pitch line it was written with.
+   */
+  if (root.version < 2 && settings.vibratoMode === 'vibrato') settings.vibratoMode = 'bend';
 
   return { lanes, slides, settings };
 };

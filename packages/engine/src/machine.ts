@@ -72,11 +72,35 @@ export type PitchMode = 'hertz' | 'notes';
 /**
  * What the vibrato strip drives.
  *
- * `vibrato` is strip 8 as built: height bends the pitch either side of the
- * centre line. `delay` hands the same line to an echo instead, where height is
- * the delay time. One line, two jobs, one at a time.
+ * `vibrato` is the line as a wobble rate: an oscillator bends the pitch, the
+ * height says how fast, and the depth is a setting rather than a drawing.
+ * `bend` is strip 8 as built, where the height is the pitch offset itself.
+ * `delay` hands the same line to an echo, where height is the delay time.
+ *
+ * Bend is the honest reconstruction and it is the one nobody can use. Oram's
+ * film ran at 100 mm/s, so a five-a-second wobble was a comfortable 20 mm of
+ * pen; our sheet runs at a tenth of that to hold thirty seconds, which makes
+ * the same wobble 2 mm, finer than a hand draws. Rate puts that back within
+ * reach of a drawn line.
  */
-export type VibratoMode = 'vibrato' | 'delay';
+export type VibratoMode = 'bend' | 'vibrato' | 'delay';
+
+/** Top of the vibrato strip, in wobbles per second. Musical vibrato is 4 to 7. */
+export const MAX_VIBRATO_HZ = 10;
+
+/**
+ * Where the wobble reaches its full depth, in wobbles per second.
+ *
+ * Below this the depth comes down with the rate. Without that, a line drawn a
+ * hair above the bottom rail swings the full depth once every two seconds,
+ * which is not quiet vibrato: it is a note sliding in and out of tune. Slow and
+ * slight belong together, and it makes the rail itself mean still, so a blank
+ * strip and an undrawn stretch leave the note alone.
+ */
+const VIBRATO_FADE_HZ = 2;
+
+/** Seconds for the wobble to come in and go out as the line leaves the rail. */
+const VIBRATO_GATE_S = 0.03;
 
 /** Rows in the note lane, C at the bottom. */
 export const NOTE_ROWS = 12;
@@ -325,6 +349,12 @@ export class Machine {
   private allLanes: ControlLane[];
   private ampLanes: ControlLane[];
   private phase = 0;
+  /** The wobble's own oscillator: turns at whatever rate the strip is asking for. */
+  private vibratoPhase = 0;
+  /** How much of the wobble is in play, so leaving the rail fades rather than jumps. */
+  private vibratoGate = 0;
+  /** One-pole step towards the gate's target, worked out once from the sample rate. */
+  private readonly vibratoGateStep: number;
   private vibratoDepthCents: number;
   private vactrolOpts: VactrolOptions;
 
@@ -341,6 +371,7 @@ export class Machine {
     this.fidelity = { ...FAITHFUL, ...opts.fidelity };
     this.vactrolOpts = opts.vactrol ?? DEFAULT_VACTROL;
     this.vibratoDepthCents = opts.vibratoDepthCents ?? 50;
+    this.vibratoGateStep = 1 - Math.exp(-1 / (VIBRATO_GATE_S * this.sampleRate));
     // One-pole DC blocker at roughly 10 Hz.
     this.dcR = 1 - (2 * Math.PI * 10) / this.sampleRate;
     this.relays = new RelayBank(this.sampleRate, opts.relays ?? DEFAULT_RELAYS);
@@ -354,8 +385,11 @@ export class Machine {
     // An unloaded pitch lane should sit mid-range, not at 55 Hz; an unloaded
     // amplitude lane should be silent.
     this.lanes.pitch.defaultValue = 0.5;
-    this.lanes.vibrato.defaultValue = 0.5;
     this.lanes.transport.defaultValue = 0.5;
+    // Where the vibrato strip rests depends on what it is driving: the centre
+    // line is "no bend" and "a middling echo time", but the bottom rail is what
+    // "no wobble" means, so blank paper has to rest there in rate mode.
+    this.lanes.vibrato.defaultValue = this.vibratoMode === 'vibrato' ? 0 : 0.5;
     // The pitch relays latch, so a gap in the strip sustains the last frequency
     // rather than dropping to nothing. Everything else rests.
     this.lanes.pitch.gapBehaviour = 'hold';
@@ -534,11 +568,14 @@ export class Machine {
     return this.reverbSpace;
   }
 
-  /** Whether the vibrato strip bends the pitch or sets an echo time. */
+  /** Whether the vibrato strip sets a wobble rate, bends the pitch, or is an echo time. */
   setVibratoMode(mode: VibratoMode): void {
     if (mode === this.vibratoMode) return;
     this.vibratoMode = mode;
     this.echo.clear();
+    this.vibratoPhase = 0;
+    this.vibratoGate = 0;
+    this.lanes.vibrato.defaultValue = mode === 'vibrato' ? 0 : 0.5;
   }
 
   get vibrato(): VibratoMode {
@@ -575,6 +612,8 @@ export class Machine {
 
   reset(): void {
     this.phase = 0;
+    this.vibratoPhase = 0;
+    this.vibratoGate = 0;
     for (const lane of this.allLanes) lane.reset();
     for (const a of this.amps) a.reset();
     for (const s of this.scanners) s.reset();
@@ -679,10 +718,31 @@ export class Machine {
         this.relays.setTargetHz(baseHz);
         baseHz = this.relays.step();
       }
-      // Vibrato is bipolar about the sheet's centre line. In delay mode the
-      // same line means a time instead, and the pitch is left alone.
+      /*
+       * What the vibrato strip is doing to the pitch, in cents.
+       *
+       * In rate mode the line is how fast, not how far: an oscillator does the
+       * wobbling and the depth is a setting. The gate is what makes the bottom
+       * rail mean still — it brings the depth down with the rate at the slow
+       * end, and without it the sine would simply stop turning wherever it had
+       * got to and leave the note parked sharp or flat.
+       *
+       * In bend mode the height is the offset itself, bipolar about the
+       * sheet's centre line, which is strip 8 as the machine had it. In delay
+       * mode the same line means a time and the pitch is left alone.
+       */
       const line = vibrato.read();
-      const bend = this.vibratoMode === 'vibrato' ? (line - 0.5) * 2 * this.vibratoDepthCents : 0;
+      let bend = 0;
+      if (this.vibratoMode === 'vibrato') {
+        const rate = line * MAX_VIBRATO_HZ;
+        this.vibratoPhase += rate / this.sampleRate;
+        if (this.vibratoPhase >= 1) this.vibratoPhase -= Math.floor(this.vibratoPhase);
+        const wanted = Math.min(1, rate / VIBRATO_FADE_HZ);
+        this.vibratoGate += (wanted - this.vibratoGate) * this.vibratoGateStep;
+        bend = Math.sin(2 * Math.PI * this.vibratoPhase) * this.vibratoDepthCents * this.vibratoGate;
+      } else if (this.vibratoMode === 'bend') {
+        bend = (line - 0.5) * 2 * this.vibratoDepthCents;
+      }
       const hz = bend === 0 ? baseHz : baseHz * Math.pow(2, bend / 1200);
 
       let sum = 0;

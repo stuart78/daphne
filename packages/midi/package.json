@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@oramics/engine": "workspace:*",
+    "@oramics/i18n": "workspace:*",
     "@oramics/template": "workspace:*"
   },
   "devDependencies": {

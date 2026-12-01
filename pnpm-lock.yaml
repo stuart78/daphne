@@ -20,6 +20,9 @@ importers:
       '@oramics/engine':
         specifier: workspace:*
         version: link:../engine
+      '@oramics/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@oramics/midi':
         specifier: workspace:*
         version: link:../midi
@@ -61,11 +64,20 @@ importers:
         specifier: ^4.19.2
         version: 4.23.12
 
+  packages/i18n:
+    devDependencies:
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.12
+
   packages/midi:
     dependencies:
       '@oramics/engine':
         specifier: workspace:*
         version: link:../engine
+      '@oramics/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@oramics/template':
         specifier: workspace:*
         version: link:../template
@@ -85,6 +97,9 @@ importers:
 
   packages/template:
     dependencies:
+      '@oramics/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       pdf-lib:
         specifier: ^1.17.1
         version: 1.17.1

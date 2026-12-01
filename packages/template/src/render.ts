@@ -48,7 +48,15 @@ import {
   type Band,
   type Rect,
 } from './geometry.js';
-import { NEUME, PITCH_MARKS, PITCH_MAX_HZ, getRole, type RoleDef } from './roles.js';
+import {
+  formatNumber,
+  translate,
+  type Key,
+  type Locale,
+  type Params,
+} from '@oramics/i18n';
+
+import { NEUME, PITCH_MARKS, PITCH_MAX_HZ, getRole, roleCopy, type RoleDef } from './roles.js';
 import { encodePayload, layoutOf, type SheetPayload } from './payload.js';
 
 // ---------------------------------------------------------------------------
@@ -118,7 +126,17 @@ interface Ctx {
   pal: Palette;
   /** Flip a top-down millimetre y into a bottom-up PDF point y. */
   Y: (yMm: number) => number;
+  /** The language this sheet is printed in. */
+  locale: Locale;
 }
+
+/** One printed string, in the language this sheet is printed in. */
+const tr = (ctx: Ctx, key: Key, params?: Params): string =>
+  translate(ctx.locale, key, params);
+
+/** One number, with the decimal mark the sheet's language uses. */
+const num = (ctx: Ctx, value: number, digits = 0): string =>
+  formatNumber(ctx.locale, value, digits);
 
 interface LineOpts {
   width?: number;
@@ -275,7 +293,7 @@ const drawUnipolarField = (ctx: Ctx, f: Rect, role: RoleDef): void => {
   }
   drawRails(ctx, f);
 
-  for (const ref of role.referenceLines ?? []) {
+  for (const ref of roleCopy(role, ctx.locale).referenceLines) {
     const y = valueToY(f, ref.at);
     hLine(ctx, f.x, f.x + f.w, y, { color: ctx.pal.gridStrong, width: 0.35, dash: [1.5, 1.5] });
     text(ctx, ref.label, f.x + f.w - 1.5, y - 1.2, {
@@ -285,7 +303,7 @@ const drawUnipolarField = (ctx: Ctx, f: Rect, role: RoleDef): void => {
     });
   }
 
-  const [bottom, top] = role.railLabels ?? ['0', '1'];
+  const [bottom, top] = roleCopy(role, ctx.locale).railLabels ?? ['0', '1'];
   gutterLabel(ctx, bottom, f.y + f.h, { size: 7, color: ctx.pal.ink, font: ctx.bold });
   gutterLabel(ctx, top, f.y, { size: 7, color: ctx.pal.ink, font: ctx.bold });
 };
@@ -296,20 +314,22 @@ const drawBipolarField = (ctx: Ctx, f: Rect, role: RoleDef): void => {
     if (i === 4) continue;
     const y = valueToY(f, i / 8);
     hLine(ctx, f.x, f.x + f.w, y, { color: ctx.pal.gridFaint, width: 0.2 });
-    gutterLabel(ctx, `${(i / 4 - 1).toFixed(2)}`, y);
+    gutterLabel(ctx, num(ctx, i / 4 - 1, 2), y);
   }
   drawRails(ctx, f);
 
   const centre = valueToY(f, 0.5);
   hLine(ctx, f.x, f.x + f.w, centre, { color: ctx.pal.rail, width: 0.6 });
-  gutterLabel(ctx, 'no bend', centre, { size: 7, color: ctx.pal.ink, font: ctx.bold });
+  gutterLabel(ctx, tr(ctx, 'sheet.noBend'), centre, { size: 7, color: ctx.pal.ink, font: ctx.bold });
 
-  const [bottom, top] = role.railLabels ?? ['-1', '+1'];
+  const [bottom, top] = roleCopy(role, ctx.locale).railLabels ?? ['-1', '+1'];
   gutterLabel(ctx, bottom, f.y + f.h, { size: 7, color: ctx.pal.ink, font: ctx.bold });
   gutterLabel(ctx, top, f.y, { size: 7, color: ctx.pal.ink, font: ctx.bold });
 };
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+/** The twelve row names, bottom row first, in the sheet's language. */
+const noteNames = (ctx: Ctx): string[] =>
+  Array.from({ length: 12 }, (_, row) => tr(ctx, `note.${row}` as Key));
 
 /**
  * Pitch, on a linear Hertz axis.
@@ -339,7 +359,7 @@ const drawLogPitchField = (ctx: Ctx, f: Rect): void => {
     if (hz > PITCH_MAX_HZ) continue;
     const y = hzToY(hz);
     hLine(ctx, f.x, f.x + f.w, y, { color: ctx.pal.gridStrong, width: 0.4, dash: [2.5, 1.5] });
-    text(ctx, `A — ${hz} Hz`, f.x + f.w - 1.5, y - 1.1, {
+    text(ctx, tr(ctx, 'sheet.pitchMark', { note: noteNames(ctx)[9]!, hz }), f.x + f.w - 1.5, y - 1.1, {
       size: 5.5,
       color: ctx.pal.muted,
       align: 'right',
@@ -417,13 +437,13 @@ const drawCycleField = (ctx: Ctx, f: Rect): void => {
     if (i === 4) continue;
     const y = valueToY(f, i / 8);
     hLine(ctx, f.x, f.x + f.w, y, { color: ctx.pal.gridFaint, width: 0.2 });
-    gutterLabel(ctx, `${(i / 4 - 1).toFixed(2)}`, y);
+    gutterLabel(ctx, num(ctx, i / 4 - 1, 2), y);
   }
   drawRails(ctx, f);
 
   const centre = valueToY(f, 0.5);
   hLine(ctx, f.x, f.x + f.w, centre, { color: ctx.pal.rail, width: 0.6 });
-  gutterLabel(ctx, 'zero', centre, { size: 7, color: ctx.pal.ink, font: ctx.bold });
+  gutterLabel(ctx, tr(ctx, 'sheet.zero'), centre, { size: 7, color: ctx.pal.ink, font: ctx.bold });
   gutterLabel(ctx, '+1', f.y, { size: 7, color: ctx.pal.ink, font: ctx.bold });
   gutterLabel(ctx, '-1', f.y + f.h, { size: 7, color: ctx.pal.ink, font: ctx.bold });
 };
@@ -460,7 +480,7 @@ const drawTimeRuler = (
     if (fifth) text(ctx, `${s}`, x, y + 8, { size: 7, align: 'centre', font: ctx.bold });
   }
 
-  text(ctx, 'SECONDS', FIELD_X_MM - 2, y + 4, {
+  text(ctx, tr(ctx, 'sheet.seconds'), FIELD_X_MM - 2, y + 4, {
     size: 6,
     align: 'right',
     color: ctx.pal.muted,
@@ -469,7 +489,7 @@ const drawTimeRuler = (
   if (caption) {
     text(
       ctx,
-      `1 cm = 1 s   ·   ${NOMINAL_SPEED_MM_PER_S} mm/s   ·   read head travels this way >`,
+      tr(ctx, 'sheet.rulerCaption', { speed: NOMINAL_SPEED_MM_PER_S }),
       f.x + f.w,
       y + 10.5,
       { size: 5.5, align: 'right', color: ctx.pal.muted },
@@ -488,13 +508,13 @@ const drawPhaseRuler = (ctx: Ctx, f: Rect): void => {
     });
     if (i % 3 === 0) text(ctx, `${i * 30}`, x, y + 8, { size: 7, align: 'centre', font: ctx.bold });
   }
-  text(ctx, 'DEGREES', FIELD_X_MM - 2, y + 4, {
+  text(ctx, tr(ctx, 'sheet.degrees'), FIELD_X_MM - 2, y + 4, {
     size: 6,
     align: 'right',
     color: ctx.pal.muted,
     font: ctx.bold,
   });
-  text(ctx, 'one complete cycle — not a stretch of time', f.x + f.w, y + 10.5, {
+  text(ctx, tr(ctx, 'sheet.cycleNote'), f.x + f.w, y + 10.5, {
     size: 5.5,
     align: 'right',
     color: ctx.pal.muted,
@@ -546,27 +566,28 @@ const drawHeader = (ctx: Ctx, role: RoleDef, payload: SheetPayload): void => {
     font: ctx.bold,
     color: ctx.pal.ink,
   });
-  text(ctx, 'LANE', TEXT_LEFT_MM, y + 16.5, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
+  text(ctx, tr(ctx, 'sheet.lane'), TEXT_LEFT_MM, y + 16.5, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
 
+  const copy = roleCopy(role, ctx.locale);
   const titleX = TEXT_LEFT_MM + 17;
-  text(ctx, role.title.toUpperCase(), titleX, y + 8, { size: 15, font: ctx.bold });
-  text(ctx, role.blurb, titleX, y + 13, { size: 7.5, color: ctx.pal.muted });
-  if (role.historicalStrip) {
-    text(ctx, role.historicalStrip, titleX, y + 17.5, { size: 6, color: ctx.pal.muted });
+  text(ctx, copy.title.toUpperCase(), titleX, y + 8, { size: 15, font: ctx.bold });
+  text(ctx, copy.blurb, titleX, y + 13, { size: 7.5, color: ctx.pal.muted });
+  if (copy.historicalStrip) {
+    text(ctx, copy.historicalStrip, titleX, y + 17.5, { size: 6, color: ctx.pal.muted });
   }
 
   // Contributor write-in.
   const nameX = 200;
   const nameW = 105;
-  text(ctx, 'DRAWN BY', nameX, y + 5, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
+  text(ctx, tr(ctx, 'sheet.drawnBy'), nameX, y + 5, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
   hLine(ctx, nameX, nameX + nameW, y + 13, { color: ctx.pal.rail, width: 0.4 });
-  text(ctx, 'PIECE', nameX, y + 17.5, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
+  text(ctx, tr(ctx, 'sheet.piece'), nameX, y + 17.5, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
   hLine(ctx, nameX + 16, nameX + nameW, y + 18.5, { color: ctx.pal.grid, width: 0.3 });
 };
 
 const drawInstructions = (ctx: Ctx, role: RoleDef): void => {
   let y = SOLO_INSTRUCTION_Y_MM + 3.4;
-  for (const line of role.instructions) {
+  for (const line of roleCopy(role, ctx.locale).instructions) {
     text(ctx, line, TEXT_LEFT_MM, y, { size: 6.4, color: ctx.pal.ink });
     y += 3.2;
   }
@@ -578,17 +599,19 @@ const drawFooter = (ctx: Ctx, role: RoleDef | null, payload: SheetPayload): void
   const y = PAGE.heightMm - 6.4;
   // A waveform slide has no duration — its x axis is phase.
   const extent =
-    role?.kind === 'cycle' ? 'one cycle' : `${(payload.durationMs / 1000).toFixed(3)} s`;
+    role?.kind === 'cycle'
+      ? tr(ctx, 'sheet.oneCycle')
+      : `${num(ctx, payload.durationMs / 1000, 3)} s`;
   /*
    * Enough to tell one sheet from another in a stack, in words rather than in
    * code. The QR carries the rest, and carrying it twice only invited the
    * question of what the second copy was for.
    */
-  text(ctx, `Daphne  ·  sheet ${payload.sheetId}  ·  ${extent}`, TEXT_LEFT_MM, y, {
+  text(ctx, tr(ctx, 'sheet.footer', { sheet: payload.sheetId, extent }), TEXT_LEFT_MM, y, {
     size: 5.5,
     color: ctx.pal.muted,
   });
-  text(ctx, 'Download Daphne at signalfunctionset.com', FIELD_RIGHT_MM, y, {
+  text(ctx, tr(ctx, 'sheet.download'), FIELD_RIGHT_MM, y, {
     size: 5.5,
     color: ctx.pal.muted,
     align: 'right',
@@ -612,9 +635,6 @@ const drawBandTimeGrid = (ctx: Ctx, f: Rect): void => {
 };
 
 /** Tiny rail annotations placed inside the band, since the gutter holds the name. */
-/** Row names for the note band, C at the bottom. */
-const NOTE_LABELS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
 const insideLabel = (ctx: Ctx, s: string, x: number, y: number): void =>
   // Printed at rule weight, not text weight: these sit inside the drawing area,
   // so the importer has to be able to ignore them like any other furniture.
@@ -663,7 +683,7 @@ const drawBand = (ctx: Ctx, band: Band, role: RoleDef): void => {
 
       // Labelled on both edges, so nobody has to carry a ruler across the sheet.
       const label = (r: number): string =>
-        notes ? NOTE_LABELS[r]! : String(r + 1);
+        notes ? noteNames(ctx)[r]! : String(r + 1);
       for (let r = 0; r < rows; r++) {
         const y = rowY(r) + rowH / 2 + 1;
         text(ctx, label(r), f.x + 1.2, y, { size: 4.6, color: ctx.pal.rail });
@@ -698,7 +718,7 @@ const drawBand = (ctx: Ctx, band: Band, role: RoleDef): void => {
     case 'bipolar': {
       const centre = valueToY(f, 0.5);
       hLine(ctx, f.x, f.x + f.w, centre, { color: ctx.pal.rail, width: 0.5 });
-      const [bottom, top] = role.railLabels ?? ['-1', '+1'];
+      const [bottom, top] = roleCopy(role, ctx.locale).railLabels ?? ['-1', '+1'];
       insideLabel(ctx, top, f.x + 1.2, f.y + 3.4);
       insideLabel(ctx, bottom, f.x + 1.2, f.y + f.h - 1.4);
       break;
@@ -709,7 +729,7 @@ const drawBand = (ctx: Ctx, band: Band, role: RoleDef): void => {
         width: 0.2,
         dash: [1.5, 1.5],
       });
-      for (const ref of role.referenceLines ?? []) {
+      for (const ref of roleCopy(role, ctx.locale).referenceLines) {
         if (ref.at !== 0.5) continue; // only the structural one survives at band scale
         hLine(ctx, f.x, f.x + f.w, valueToY(f, ref.at), {
           color: ctx.pal.gridStrong,
@@ -717,7 +737,7 @@ const drawBand = (ctx: Ctx, band: Band, role: RoleDef): void => {
           dash: [2, 1.5],
         });
       }
-      const [bottom, top] = role.railLabels ?? ['0', '1'];
+      const [bottom, top] = roleCopy(role, ctx.locale).railLabels ?? ['0', '1'];
       insideLabel(ctx, top, f.x + 1.2, f.y + 3.4);
       insideLabel(ctx, bottom, f.x + 1.2, f.y + f.h - 1.4);
       break;
@@ -728,12 +748,13 @@ const drawBand = (ctx: Ctx, band: Band, role: RoleDef): void => {
 
   // Gutter: what this band is, and the one thing you need to know to draw it.
   const midY = f.y + f.h / 2;
-  text(ctx, role.title.replace(' — continuous', '').toUpperCase(), FIELD_X_MM - 2, midY - 0.4, {
+  const copy = roleCopy(role, ctx.locale);
+  text(ctx, copy.title.toUpperCase(), FIELD_X_MM - 2, midY - 0.4, {
     size: 7,
     font: ctx.bold,
     align: 'right',
   });
-  text(ctx, role.shortHint, FIELD_X_MM - 2, midY + 3.4, {
+  text(ctx, copy.shortHint, FIELD_X_MM - 2, midY + 3.4, {
     size: 5,
     color: ctx.pal.muted,
     align: 'right',
@@ -811,28 +832,24 @@ const drawCombinedHeader = (ctx: Ctx, title: string, payload: SheetPayload): voi
   text(ctx, title, TEXT_LEFT_MM, y + 10, { size: 15, font: ctx.bold });
 
   const nameX = 196;
-  text(ctx, 'DRAWN BY', nameX, y + 5, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
+  text(ctx, tr(ctx, 'sheet.drawnBy'), nameX, y + 5, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
   hLine(ctx, nameX, nameX + 100, y + 9.5, { color: ctx.pal.rail, width: 0.4 });
-  text(ctx, 'PIECE', nameX, y + 14, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
+  text(ctx, tr(ctx, 'sheet.piece'), nameX, y + 14, { size: 5.5, color: ctx.pal.muted, font: ctx.bold });
   hLine(ctx, nameX + 16, nameX + 100, y + 14.8, { color: ctx.pal.grid, width: 0.3 });
   void payload;
 };
 
 /** The timbre strip: four painted-glass cycles below the time ruler. */
 const drawSlideStrip = (ctx: Ctx, overlays: Overlays | undefined): void => {
-  gutterLabel(ctx, 'TIMBRES', MACHINE_SLIDES_Y_MM + 4, { font: ctx.bold });
-  gutterLabel(ctx, 'one cycle', MACHINE_SLIDES_Y_MM + 8.6, { size: 5 });
+  gutterLabel(ctx, tr(ctx, 'sheet.timbres'), MACHINE_SLIDES_Y_MM + 4, { font: ctx.bold });
+  gutterLabel(ctx, tr(ctx, 'sheet.oneCycle'), MACHINE_SLIDES_Y_MM + 8.6, { size: 5 });
 
   // On its own line above the titles. The strip has no room for a caption
   // beside them, and this is the instruction people most need.
-  text(
-    ctx,
-    'Each panel is ONE CYCLE of a wave, not a stretch of time. Start and end at the same ' +
-      'height or you will hear a click once per cycle.',
-    FIELD_X_MM,
-    MACHINE_SLIDES_Y_MM - 6.5,
-    { size: 6, color: ctx.pal.muted },
-  );
+  text(ctx, tr(ctx, 'sheet.slideCaption'), FIELD_X_MM, MACHINE_SLIDES_Y_MM - 6.5, {
+    size: 6,
+    color: ctx.pal.muted,
+  });
 
   slidePanels().forEach((p, i) => {
     for (let d = 1; d < 12; d++) {
@@ -858,7 +875,7 @@ const drawSlideStrip = (ctx: Ctx, overlays: Overlays | undefined): void => {
     // panel itself clear, which matters more at 30 mm than it did at 76.
     text(ctx, `TIMBRE ${i + 1}`, p.x, p.y - 1.6, { size: 7, font: ctx.bold });
     insideLabel(ctx, '+1', p.x + p.w - 5.5, p.y + 3.4);
-    insideLabel(ctx, 'zero', p.x + p.w - 7.5, centre - 1);
+    insideLabel(ctx, tr(ctx, 'sheet.zero'), p.x + p.w - 7.5, centre - 1);
     insideLabel(ctx, '-1', p.x + p.w - 5.5, p.y + p.h - 1.5);
     text(ctx, '0°', p.x, p.y + p.h + 3.2, { size: 5, color: ctx.pal.muted, align: 'centre' });
     text(ctx, '360°', p.x + p.w, p.y + p.h + 3.2, {
@@ -872,13 +889,13 @@ const drawSlideStrip = (ctx: Ctx, overlays: Overlays | undefined): void => {
 
 /** The sheet. Every time-domain lane as a band, with the four timbres beneath. */
 const drawMachineSheet = async (doc: PDFDocument, opts: CombinedOptions): Promise<void> => {
-  const ctx = await makeCtx(doc, opts.gridStyle, opts.paper);
+  const ctx = await makeCtx(doc, opts.gridStyle, opts.paper, opts.locale);
   const payloadText = encodePayload(opts.payload);
 
   const layout = layoutOf(opts.payload);
 
   drawFiducials(ctx);
-  drawCombinedHeader(ctx, 'Daphne Composition Sheet', opts.payload);
+  drawCombinedHeader(ctx, tr(ctx, 'sheet.combinedTitle'), opts.payload);
 
   for (const band of machineBands(layout)) {
     const role = getRole(band.role);
@@ -905,6 +922,12 @@ export interface SheetOptions {
   gridStyle?: GridStyle;
   /** Paper to print on. The drawing is the same either way, only smaller. */
   paper?: Paper;
+  /**
+   * The language to print in. Defaults to English, and is independent of the
+   * language the window is in: a workshop in Montreal can want French sheets
+   * from an English machine, or both sets from the same one.
+   */
+  locale?: Locale;
 }
 
 /**
@@ -923,12 +946,15 @@ export interface CombinedOptions {
   overlays?: Overlays;
   /** Paper to print on. The drawing is the same either way, only smaller. */
   paper?: Paper;
+  /** The language to print in. See SheetOptions.locale. */
+  locale?: Locale;
 }
 
 const makeCtx = async (
   doc: PDFDocument,
   gridStyle: GridStyle = 'grey',
   paper: Paper = 'legal',
+  locale: Locale = 'en',
 ): Promise<Ctx> => {
   const size = PAPER_SIZES[paper];
   const page = doc.addPage([mmToPt(size.widthMm), mmToPt(size.heightMm)]);
@@ -953,11 +979,12 @@ const makeCtx = async (
     mono: await doc.embedFont(StandardFonts.Courier),
     pal: palettes[gridStyle],
     Y: (yMm: number) => mmToPt(PAGE.heightMm - yMm),
+    locale,
   };
 };
 
 export const drawSheet = async (doc: PDFDocument, opts: SheetOptions): Promise<void> => {
-  const ctx = await makeCtx(doc, opts.gridStyle, opts.paper);
+  const ctx = await makeCtx(doc, opts.gridStyle, opts.paper, opts.locale);
   const f = soloFieldRect();
   const { role, payload } = opts;
   const payloadText = encodePayload(payload);
@@ -998,19 +1025,26 @@ export type Page =
 export interface DocumentOptions {
   pages: Page[];
   title?: string;
+  /** The language the document metadata is written in. */
+  locale?: Locale;
 }
 
 export const buildDocument = async (opts: DocumentOptions): Promise<Uint8Array> => {
   const doc = await PDFDocument.create();
-  doc.setTitle(opts.title ?? 'Oramics drawing sheets');
+  const locale = opts.locale ?? opts.pages[0]?.options.locale ?? 'en';
+  const say = (key: Key, params?: Params): string => translate(locale, key, params);
+  const n = (value: number, digits = 0): string => formatNumber(locale, value, digits);
+
+  doc.setTitle(opts.title ?? say('sheet.docTitleBare'));
   const paper = opts.pages[0]?.options.paper ?? 'legal';
   const scale = paperScale(paper);
   doc.setSubject(
-    `Drawing templates for an Oramics-style drawn-sound instrument. ` +
-      `${PAPER_SIZES[paper].name}, landscape. Time field ` +
-      `${(TIME_FIELD_WIDTH_MM * scale).toFixed(1)} mm = ${SHEET_DURATION_S.toFixed(3)} s, ` +
-      `so one second is ${(NOMINAL_SPEED_MM_PER_S * scale).toFixed(1)} mm. ` +
-      `Print at 100% — do not scale to fit.`,
+    say('sheet.subject', {
+      paper: say(`paper.${paper}` as Key),
+      field: n(TIME_FIELD_WIDTH_MM * scale, 1),
+      duration: n(SHEET_DURATION_S, 3),
+      speed: n(NOMINAL_SPEED_MM_PER_S * scale, 1),
+    }),
   );
   doc.setCreator('@oramics/template');
   for (const page of opts.pages) {

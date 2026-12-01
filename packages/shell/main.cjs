@@ -17,6 +17,34 @@ const { installMenu } = require('./menu.cjs');
 
 const DEV_URL = process.env.ORAMICS_DEV_URL;
 
+/*
+ * The words the menu and the file dialogs use.
+ *
+ * Generated from `@oramics/i18n` by `pnpm --filter @oramics/i18n run strings`
+ * and committed next to this file, because main runs before any bundler and the
+ * packaged app ships no node_modules. At launch the set matching the desktop
+ * language is loaded, so a French machine gets a French menu on the first
+ * frame. The renderer then sends whichever language the window is actually in,
+ * which is what makes the picker work without a relaunch.
+ */
+const DEFAULT_STRINGS = require('./strings.en.json');
+
+/** @type {Record<string, string>} */
+let strings = DEFAULT_STRINGS;
+
+const loadLaunchStrings = () => {
+  // app.getLocale() is only meaningful once the app is ready.
+  if (!app.getLocale().toLowerCase().startsWith('fr')) return;
+  try {
+    strings = { ...DEFAULT_STRINGS, ...require('./strings.fr-CA.json') };
+  } catch {
+    // Shipped without the French file: English is a working menu.
+  }
+};
+
+/** One string, falling back to English so a missing key is never blank. */
+const say = (key) => strings[key] ?? DEFAULT_STRINGS[key] ?? key;
+
 // Packaged builds carry a staged copy (see stage.mjs); running unpackaged
 // against a plain `pnpm build` reaches across the workspace.
 const STAGED = path.join(__dirname, 'renderer');
@@ -119,7 +147,7 @@ const createProjectorWindow = () => {
     fullscreen: Boolean(target),
     // The projector is always dark: it is pointed at a wall in a dim room.
     backgroundColor: PROJECTOR_BACKGROUND,
-    title: 'Daphne — Projector',
+    title: say('window.projector'),
     webPreferences: baseWebPreferences,
   });
   loadEntry(projectorWindow, 'projector.html');
@@ -153,16 +181,16 @@ const sendCommand = (command) => {
 
 // The performance file. Plain JSON text, so the dialogs offer .json as well
 // and nothing stops anyone opening one in an editor.
-const SESSION_FILTERS = [
-  { name: 'Daphne performance', extensions: ['daphne'] },
-  { name: 'JSON', extensions: ['json'] },
+const sessionFilters = () => [
+  { name: say('dialog.filter.session'), extensions: ['daphne'] },
+  { name: say('dialog.filter.json'), extensions: ['json'] },
 ];
 
 ipcMain.handle('oramics:save-session', async (_event, text) => {
   const { canceled, filePath } = await dialog.showSaveDialog(editorWindow ?? undefined, {
-    title: 'Save performance',
+    title: say('dialog.save.title'),
     defaultPath: 'performance.daphne',
-    filters: SESSION_FILTERS,
+    filters: sessionFilters(),
   });
   if (canceled || !filePath) return null;
   await writeFile(filePath, text, 'utf8');
@@ -171,9 +199,9 @@ ipcMain.handle('oramics:save-session', async (_event, text) => {
 
 ipcMain.handle('oramics:open-session', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog(editorWindow ?? undefined, {
-    title: 'Open performance',
+    title: say('dialog.open.title'),
     properties: ['openFile'],
-    filters: SESSION_FILTERS,
+    filters: sessionFilters(),
   });
   const filePath = filePaths?.[0];
   if (canceled || !filePath) return null;
@@ -182,18 +210,18 @@ ipcMain.handle('oramics:open-session', async () => {
 
 // Exports: the printable sheet, a bounce of the audio, and MIDI.
 const SAVE_KINDS = {
-  pdf: { title: 'Export sheet', name: 'PDF', extensions: ['pdf'] },
-  wav: { title: 'Export audio', name: 'WAV audio', extensions: ['wav'] },
-  mid: { title: 'Export MIDI', name: 'MIDI', extensions: ['mid'] },
+  pdf: { title: 'dialog.export.pdf', name: 'dialog.filter.pdf', extensions: ['pdf'] },
+  wav: { title: 'dialog.export.wav', name: 'dialog.filter.wav', extensions: ['wav'] },
+  mid: { title: 'dialog.export.midi', name: 'dialog.filter.midi', extensions: ['mid'] },
 };
 
 ipcMain.handle('oramics:save-file', async (_event, bytes, name, kind) => {
   const spec = SAVE_KINDS[kind];
   if (!spec) throw new Error(`unknown export kind ${kind}`);
   const { canceled, filePath } = await dialog.showSaveDialog(editorWindow ?? undefined, {
-    title: spec.title,
+    title: say(spec.title),
     defaultPath: name || `daphne.${spec.extensions[0]}`,
-    filters: [{ name: spec.name, extensions: spec.extensions }],
+    filters: [{ name: say(spec.name), extensions: spec.extensions }],
   });
   if (canceled || !filePath) return null;
   await writeFile(filePath, Buffer.from(bytes));
@@ -252,8 +280,20 @@ ipcMain.on('oramics:projector-hello', () => {
   editorWindow?.webContents.send('oramics:command', 'projector-ready');
 });
 
+/*
+ * The renderer telling main what language the window is in.
+ *
+ * Sent once at startup and again on every language change, so the menu and the
+ * file dialogs follow the picker in the window rather than the desktop setting.
+ */
+ipcMain.handle('oramics:set-strings', (_event, next) => {
+  strings = { ...DEFAULT_STRINGS, ...next };
+  installMenu(sendCommand, strings);
+});
+
 app.whenReady().then(() => {
-  installMenu(sendCommand);
+  loadLaunchStrings();
+  installMenu(sendCommand, strings);
   createEditorWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createEditorWindow();

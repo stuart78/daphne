@@ -342,13 +342,14 @@ test('the log fallback still spans A1 to A5', () => {
   assert.ok(Math.abs(m.meters.hz - PITCH_RANGE.maxHz) < 0.01, `top rail gave ${m.meters.hz}`);
 });
 
-test('vibrato bends pitch either side of the centre line', () => {
+test('in bend mode the strip bends pitch either side of the centre line', () => {
   const read = (vib: number): number => {
     const m = new Machine({
       sampleRate: SR,
       fidelity: { integerHzPitch: false },
       vibratoDepthCents: 100,
     });
+    m.setVibratoMode('bend');
     openVoice(m);
     loadConstant(m.lanes.pitch, 0.5);
     loadConstant(m.lanes.vibrato, vib);
@@ -358,6 +359,108 @@ test('vibrato bends pitch either side of the centre line', () => {
   const centre = read(0.5);
   assert.ok(read(1) > centre * 1.05, 'the top rail should bend up a semitone');
   assert.ok(read(0) < centre * 0.95, 'the bottom rail should bend down a semitone');
+});
+
+/**
+ * The pitch the machine produced, sampled as it went.
+ *
+ * The meter holds one value, so the only way to see a wobble is to render in
+ * small pieces and read it between them. 128 samples is a worklet block, which
+ * is fast enough to resolve ten wobbles a second many times over.
+ */
+const pitchTrace = (m: Machine, seconds: number): number[] => {
+  const block = new Float32Array(128);
+  const trace: number[] = [];
+  for (let i = 0; i < Math.round((seconds * SR) / 128); i++) {
+    m.render(block, 128);
+    trace.push(m.meters.hz);
+  }
+  return trace;
+};
+
+/** How many times a trace crosses its own midpoint going up: the heard rate. */
+const wobbles = (trace: number[]): number => {
+  const mid = (Math.min(...trace) + Math.max(...trace)) / 2;
+  let n = 0;
+  for (let i = 1; i < trace.length; i++) if (trace[i - 1]! <= mid && trace[i]! > mid) n++;
+  return n;
+};
+
+test('the vibrato strip sets how fast the wobble is', () => {
+  const m = new Machine({
+    sampleRate: SR,
+    fidelity: { integerHzPitch: false },
+    vibratoDepthCents: 50,
+  });
+  openVoice(m);
+  // Six tenths of the way up the strip: six wobbles a second.
+  loadConstant(m.lanes.vibrato, 0.6);
+  // The relays and the gate both need a moment; the first tenth is their business.
+  pitchTrace(m, 0.1);
+  const trace = pitchTrace(m, 1);
+  assert.ok(Math.abs(wobbles(trace) - 6) <= 1, `heard ${wobbles(trace)} wobbles, wanted 6`);
+
+  const swing = 1200 * Math.log2(Math.max(...trace) / Math.min(...trace));
+  assert.ok(Math.abs(swing - 100) < 6, `swing was ${swing.toFixed(1)} cents, wanted 100`);
+});
+
+test('a line on the bottom rail leaves the note alone', () => {
+  const m = new Machine({ sampleRate: SR, fidelity: { integerHzPitch: false } });
+  openVoice(m);
+  loadConstant(m.lanes.vibrato, 0);
+  pitchTrace(m, 0.1);
+  const trace = pitchTrace(m, 0.5);
+  const swing = 1200 * Math.log2(Math.max(...trace) / Math.min(...trace));
+  assert.ok(swing < 0.1, `a still strip swung ${swing.toFixed(2)} cents`);
+});
+
+test('a line just off the rail is slight as well as slow', () => {
+  // Full depth at half a wobble a second is not quiet vibrato, it is a note
+  // sliding in and out of tune, so the depth comes down with the rate.
+  const m = new Machine({
+    sampleRate: SR,
+    fidelity: { integerHzPitch: false },
+    vibratoDepthCents: 100,
+  });
+  openVoice(m);
+  loadConstant(m.lanes.vibrato, 0.05); // half a wobble a second
+  pitchTrace(m, 0.2);
+  const trace = pitchTrace(m, 2);
+  const swing = 1200 * Math.log2(Math.max(...trace) / Math.min(...trace));
+  assert.ok(swing > 5, `it should still be audible, swung ${swing.toFixed(1)} cents`);
+  assert.ok(swing < 100, `but not at full depth, swung ${swing.toFixed(1)} cents`);
+});
+
+test('an undrawn vibrato strip is still, and in bend mode it is centred', () => {
+  const m = new Machine({ sampleRate: SR });
+  assert.equal(m.lanes.vibrato.defaultValue, 0, 'blank paper should mean no wobble');
+  m.setVibratoMode('bend');
+  assert.equal(m.lanes.vibrato.defaultValue, 0.5, 'and no bend when the line is the bend');
+});
+
+test('the wobble fades out rather than stopping wherever it had got to', () => {
+  const m = new Machine({
+    sampleRate: SR,
+    fidelity: { integerHzPitch: false },
+    vibratoDepthCents: 400,
+  });
+  openVoice(m);
+  // Fast for the first half of the lane, then the bottom rail.
+  const line = new Float32Array(128);
+  line.fill(0.8, 0, 64);
+  m.lanes.vibrato.load(line, 1);
+  m.lanes.vibrato.loop = false;
+  // Past the relays settling, which otherwise dominates the trace.
+  pitchTrace(m, 0.1);
+  const wobbling = pitchTrace(m, 0.3);
+  assert.ok(wobbles(wobbling) > 1, 'it should be wobbling in the drawn half');
+
+  const after = pitchTrace(m, 0.4).slice(-20);
+  const target = m.meters.targetHz;
+  for (const hz of after) {
+    const off = Math.abs(1200 * Math.log2(hz / target));
+    assert.ok(off < 2, `the note settled ${off.toFixed(1)} cents off true`);
+  }
 });
 
 test('a bounce is deterministic', () => {
@@ -680,8 +783,8 @@ test('the lane height sets the delay time', () => {
   assert.ok(short > echoSeconds(0.2) * 0.5, `the first repeat should be near ${echoSeconds(0.2)} s`);
 });
 
-test('in delay mode the vibrato strip stops bending the pitch', () => {
-  const hz = (mode: 'vibrato' | 'delay'): number => {
+test('in delay mode the vibrato strip stops touching the pitch', () => {
+  const hz = (mode: 'bend' | 'delay'): number => {
     const m = new Machine({ sampleRate: SR, vibratoDepthCents: 400 });
     m.setVibratoMode(mode);
     openVoice(m);
@@ -689,7 +792,7 @@ test('in delay mode the vibrato strip stops bending the pitch', () => {
     m.bounce(0.05);
     return m.meters.hz;
   };
-  assert.ok(hz('vibrato') > hz('delay') * 1.2, 'a full-height line should bend the pitch up');
+  assert.ok(hz('bend') > hz('delay') * 1.2, 'a full-height line should bend the pitch up');
   assert.equal(hz('delay'), Math.round(hz('delay')), 'and in delay mode leave it where it was');
 });
 

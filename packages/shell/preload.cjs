@@ -11,6 +11,10 @@ contextBridge.exposeInMainWorld('oramics', {
   openSession: () => ipcRenderer.invoke('oramics:open-session'),
   toggleProjector: () => ipcRenderer.invoke('oramics:toggle-projector'),
 
+  // The language the window is in. Main rebuilds the menu from it and uses it
+  // for the save and open dialogs.
+  setStrings: (strings) => ipcRenderer.invoke('oramics:set-strings', strings),
+
   // The working session, kept between launches in the app's own data folder.
   // Not a dialog: the one file this writes is the app's, at a fixed path.
   autosave: (text) => ipcRenderer.invoke('oramics:autosave', text),

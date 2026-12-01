@@ -7,7 +7,10 @@
  * same thing by the time they reach the engine.
  */
 
+import type { VibratoMode } from '@oramics/engine';
+import { t, tn, tnum } from '@oramics/i18n';
 import { importMidi, type MidiImport, type PerformOptions } from '@oramics/midi';
+import { PITCH_MAX_HZ } from '@oramics/template';
 
 import { LANE_DEFS, LANE_SAMPLES, makeAllLanes, roleFor, type LaneMap } from './lanes.js';
 
@@ -18,6 +21,8 @@ export interface MidiResult {
   summary: string;
   /** True when the file said more than the machine can. */
   lossy: boolean;
+  /** What the file put on the vibrato strip, so the strip can be set to read it. */
+  vibratoMode: VibratoMode | null;
 }
 
 /**
@@ -45,17 +50,34 @@ const strokesFrom = (values: Float32Array): Int32Array => {
   return out;
 };
 
+/**
+ * What the import gave up to fit the machine, as one line for the status bar.
+ *
+ * Counted rather than listed, so the plural forms come from the locale: French
+ * takes the singular for zero as well as one, which English does not.
+ */
 const describe = (result: MidiImport): string => {
   const parts: string[] = [];
-  parts.push(`${result.notes} notes`);
-  if (result.parts > 1) parts.push(`${result.parts} parts across ${Math.min(result.parts, 4)} timbres`);
-  if (result.rate !== 1) parts.push(`${result.fileDuration.toFixed(0)} s fitted, speed ${result.rate.toFixed(2)}x`);
-  if (result.masked > 0) parts.push(`${result.masked} notes dropped under the top line`);
+  parts.push(tn('midi.notes', result.notes));
+  if (result.parts > 1) {
+    parts.push(
+      t('midi.parts', { parts: result.parts, timbres: Math.min(result.parts, 4) }),
+    );
+  }
+  if (result.rate !== 1) {
+    parts.push(
+      t('midi.fitted', {
+        seconds: tnum(result.fileDuration, 0),
+        rate: tnum(result.rate, 2),
+      }),
+    );
+  }
+  if (result.masked > 0) parts.push(tn('midi.masked', result.masked));
   if (result.outOfRange > 0) {
     parts.push(
       'NOTE' in result.lanes
-        ? `${result.outOfRange} notes outside octaves 1 to 8`
-        : `${result.outOfRange} notes above 1000 Hz`,
+        ? tn('midi.outside.octaves', result.outOfRange)
+        : tn('midi.outside.hz', result.outOfRange, { max: PITCH_MAX_HZ }),
     );
   }
   return parts.join(', ');
@@ -82,6 +104,7 @@ export const toSession = (result: MidiImport): MidiResult => {
     rate: result.rate,
     summary: describe(result),
     lossy: result.masked > 0 || result.outOfRange > 0,
+    vibratoMode: result.vibratoAs === 'rate' ? 'vibrato' : result.vibratoAs === 'bend' ? 'bend' : null,
   };
 };
 

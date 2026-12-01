@@ -11,7 +11,7 @@ slides and the speaker notes from the first half.
 
 ![The app with a piece on it](docs/images/app.png)
 
-**[Download v0.4.0](https://github.com/stuart78/daphne/releases/tag/v0.4.0)**
+**[Download v0.5.0](https://github.com/stuart78/daphne/releases/tag/v0.5.0)**
 for macOS, Windows or Linux. The macOS build is signed and notarised, so it
 opens normally. Windows is unsigned and SmartScreen will warn once.
 
@@ -284,7 +284,7 @@ rather than hiding the loss. The rest goes where it can:
 |---|---|
 | pitch | the sounding note as a frequency, so the strip is linear in Hertz and octaves fall unevenly, exactly as the machine has them |
 | amplitude | the note's velocity, in the timbre belonging to the part it came from, so an arrangement moving between parts changes timbre |
-| vibrato | the modulation wheel, or the pitch bend where there is no wheel. In Delay mode that strip is an echo time instead, so an imported file sets echo times, not vibrato |
+| vibrato | the modulation wheel, as a wobble rate: at rest the strip sits on its bottom rail, which is a steady note. A file with no wheel but a pitch bend has that bend in its pitch line already, except on a note sheet, whose rows cannot hold it; there the bend goes to the strip and the strip is switched to Bend to read it |
 | reverberation | the reverb send, CC 91 |
 | transport | nothing. A blank transport is normal speed, and the file's tempo is already in the note times |
 
@@ -334,8 +334,24 @@ and how far. Click the tag to go back to one voice.
 Two of the strips can be pointed at something other than what they drove on the
 machine. Both switches sit on the lane itself.
 
-**Vibrato or Delay.** As built, strip 8 bends the pitch either side of the
-centre line, by up to the amount set in the top bar. Switched to **Delay**, the
+**Vibrato, Bend or Delay.** On **Vibrato**, the height of strip 8 is how fast
+the pitch wobbles, from a steady note on the bottom rail to ten a second at the
+top, with guide lines at two, four, six and eight. Singers and string players
+sit between four and seven, which is the middle of the band. An oscillator does
+the wobbling and the top bar sets how far it bends the pitch, so a line
+climbing off the rail is a note that starts still and gets more nervous. Near
+the rail the wobble is slight as well as slow: a full-depth swing once every
+two seconds is not quiet vibrato, it is a note sliding in and out of tune.
+
+**Bend** is strip 8 as built: the height is the pitch offset itself, either
+side of the centre line, by up to the amount in the top bar. That is the
+honest reconstruction and it is the one nobody can use, because the machine's
+film ran at 100 mm/s, where five wobbles a second is a comfortable 20 mm of
+pen. This sheet runs at a tenth of that to hold thirty seconds, which makes the
+same wobble 2 mm, finer than a hand draws. Bend is still the right mode for a
+drawn glide, or for reading a sheet drawn before this changed.
+
+Switched to **Delay**, the
 same line is an echo time instead: low is 20 ms, high is 1.2 seconds, spaced
 exponentially so the useful times are spread out, with guide lines at an eighth,
 a quarter, a half and one second. The top bar then sets the feedback. The time
@@ -454,9 +470,8 @@ single pitch for the whole voice.
 ## Starting again
 
 **Clear**, or File ▸ New (⌘N), blanks every strip, paints four fresh slides and
-puts every setting back to the machine as built: Hertz pitch, vibrato rather
-than delay, plate rather than room, mono, one voice per timbre, everything
-centred. Any imported paper goes with it. There is no undo, so it asks first.
+puts every setting back: Hertz pitch, a vibrato strip rather than a delay,
+plate rather than room, mono, one voice per timbre, everything centred. Any imported paper goes with it. There is no undo, so it asks first.
 
 ## Picking up where you left off
 
