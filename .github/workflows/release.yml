@@ -33,11 +33,14 @@ jobs:
     name: ${{ matrix.name }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      # v5 dropped the bundled pnpm binary and resolves the version from the
+      # packageManager field in the root package.json, so that field is now
+      # required rather than advisory.
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -90,7 +93,7 @@ jobs:
 
       - name: Keep the artifacts even if publishing failed
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: daphne-${{ matrix.name }}
           if-no-files-found: ignore
