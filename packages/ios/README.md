@@ -111,8 +111,8 @@ On an iPad Pro 13 simulator running iOS 27.2:
   import and export go through the file picker and are unaffected.
 - **Audio in the background.** The app has no `UIBackgroundModes`, so sound
   stops when it is not frontmost.
-- **Signing.** Only the simulator build is exercised here. The archive step
-  below is written but has never run signed, because that needs a team id.
+- **Uploading.** The archive and the export are exercised, so there is a
+  distribution signed `.ipa`. Nobody has sent one to App Store Connect yet.
 
 ## Submitting
 
@@ -146,6 +146,24 @@ Still to do, none of it in the repository:
    manifest above.
 5. `build:archive`, then upload the exported `.ipa` with Transporter or
    Xcode's Organizer.
+
+The App ID `net.oramics.daphne` is registered and the team's store profile
+exists, so `build:archive` needs nothing but `DEVELOPMENT_TEAM`.
+
+Provisioning profiles expire, roughly yearly. When one does, the export stops
+with `No profiles for 'net.oramics.daphne' were found` and the fix is to let
+Xcode make a new one:
+
+    xcodebuild -exportArchive \
+      -archivePath build/Daphne.xcarchive \
+      -exportOptionsPlist build/ExportOptions.plist \
+      -exportPath build/ipa \
+      -allowProvisioningUpdates
+
+That flag is deliberately not in `build.sh`. It is what permits xcodebuild to
+reach into the Apple developer account and create certificates, identifiers
+and profiles, which is not something an ordinary build should be able to do
+by accident. Run it by hand on the rare occasion it is needed.
 
 One review risk worth preparing for: guideline 4.2, minimum functionality, is
 where web view wrappers get looked at. Everything here is bundled and served
