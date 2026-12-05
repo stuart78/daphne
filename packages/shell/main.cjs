@@ -8,12 +8,12 @@
  * means they stay testable without Electron.
  */
 
-const { app, BrowserWindow, ipcMain, dialog, nativeTheme, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, nativeTheme, screen, shell } = require('electron');
 const fs = require('node:fs');
 const { readFile, rename, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 
-const { installMenu } = require('./menu.cjs');
+const { installMenu, HELP_URLS } = require('./menu.cjs');
 
 const DEV_URL = process.env.ORAMICS_DEV_URL;
 
@@ -164,6 +164,24 @@ const toggleProjector = () => {
   createProjectorWindow();
   return true;
 };
+
+/**
+ * Open one of the Help links in the user's browser.
+ *
+ * Checked against the allowlist rather than against a pattern. The renderer
+ * loads a performance file that someone else may have written, and
+ * `openExternal` hands a string to the operating system to do as it sees fit:
+ * a `file://` or a custom scheme belonging to another installed app is a real
+ * way out. An exact match against three known addresses has no edge cases.
+ */
+ipcMain.on('oramics:open-external', (_event, url) => {
+  const allowed = Object.values(HELP_URLS);
+  if (!allowed.includes(url)) {
+    console.warn('[daphne] refused to open', url);
+    return;
+  }
+  shell.openExternal(url);
+});
 
 ipcMain.handle('oramics:toggle-projector', toggleProjector);
 

@@ -38,6 +38,8 @@ export const SHELL_KEYS = [
   'menu.view.stop',
   'menu.view.pitchMode',
   'menu.view.markMode',
+  'menu.help.manual',
+  'menu.help.machine',
   'menu.help.github',
   'dialog.save.title',
   'dialog.open.title',

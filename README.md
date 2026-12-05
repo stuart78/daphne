@@ -481,6 +481,30 @@ closes. It lives in the app's data folder as `autosave.daphne`, the same format
 as a saved file. A photographed sheet's paper backdrop is not kept, only what
 was read off it.
 
+## Usage counts
+
+Daphne sends four anonymous events through
+[TelemetryDeck](https://telemetrydeck.com): a launch, a play, an export and an
+import, the last two carrying which kind. Nothing drawn, no file names, no
+paths, no identifier belonging to a person. The whole vocabulary is in
+`packages/app/src/telemetry.ts` and in `packages/ios/Daphne/Telemetry.swift`,
+and `PRIVACY.md` says the same thing in words.
+
+The switch is under the question mark in the toolbar, and in the Help menu on
+a desktop. It is remembered, and on iOS the answer is passed to the native
+side, which is what does the reporting there.
+
+A build made from this repository reports nothing at all, because the key is
+not in it:
+
+```bash
+VITE_TELEMETRYDECK_APP_ID=…   # the web and desktop builds
+TELEMETRYDECK_APP_ID=…        # the iOS build, read through Info.plist
+```
+
+Absent or empty, the client is never constructed. That is the default for a
+clone, a fork and `pnpm dev`.
+
 ## The projector
 
 **Projector** (⇧⌘P) opens a second window full screen on the external display,

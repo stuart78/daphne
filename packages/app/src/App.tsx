@@ -18,7 +18,7 @@ import {
   echoSeconds,
   unisonRatios,
 } from '@oramics/engine';
-import { LOCALES, shellStrings, t, tnum } from '@oramics/i18n';
+import { HELP_LINKS, LOCALES, shellStrings, t, tnum } from '@oramics/i18n';
 import type { Layout, Paper } from '@oramics/template';
 
 import { AudioClient } from './audio/client.js';
@@ -29,6 +29,7 @@ import { openEditorLink, type ProjectorMessage } from './projectorLink.js';
 import { exportMidi, exportWav } from './render.js';
 import { decodeSession, encodeSession, type Session, type SessionSettings } from './session.js';
 import { readMidiFile } from './midi.js';
+import { signal, setTelemetryEnabled, telemetryEnabled, telemetryPossible } from './telemetry.js';
 import {
   CHROMATIC,
   SCALES,
@@ -358,6 +359,39 @@ const FitIcon = (): JSX.Element => (
   </svg>
 );
 
+/**
+ * Send a Help link to wherever links belong on this platform.
+ *
+ * A shell opens it outside the app: an Electron window and a WKWebView are
+ * both the editor, and following a link in place would replace the instrument
+ * with a web page and leave no way back. In a plain browser a new tab is
+ * already that, so `window.open` is the whole answer.
+ *
+ * `noopener` because the opened page can otherwise reach back through
+ * `window.opener` and navigate this one.
+ */
+const openHelpLink = (url: string): void => {
+  if (window.oramics?.openExternal) {
+    window.oramics.openExternal(url);
+    return;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+};
+
+const HelpIcon = (): JSX.Element => (
+  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false">
+    <circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    <path
+      d="M5.4 5.4a1.7 1.7 0 1 1 1.9 2.1v1"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
+    <circle cx="7.1" cy="10.2" r="0.75" fill="currentColor" />
+  </svg>
+);
+
 const ProjectorIcon = (): JSX.Element => (
   <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false">
     <rect
@@ -508,6 +542,15 @@ export const App = (): JSX.Element => {
   const [slidesOpen, setSlidesOpen] = useState<boolean | null>(null);
   const shortWindow = useShortWindow();
   const showSlides = slidesOpen ?? !shortWindow;
+  /**
+   * Whether anonymous usage counts are being sent.
+   *
+   * State as well as storage, because the Help menu shows a tick beside it
+   * and a tick that does not move when it is clicked reads as a broken
+   * control rather than as a setting that did not take.
+   */
+  const [telemetryOn, setTelemetryOn] = useState(telemetryEnabled);
+
   const [playing, setPlaying] = useState(false);
   const [globalSpeed, setGlobalSpeed] = useState(DEFAULT_SETTINGS.globalSpeed);
   const [vibratoCents, setVibratoCents] = useState(DEFAULT_SETTINGS.vibratoCents);
@@ -795,6 +838,7 @@ export const App = (): JSX.Element => {
     await client.current!.start();
     const next = !playing;
     setPlaying(next);
+    if (next) signal('Performance.played');
     client.current!.send({ type: 'transport', playing: next });
   };
 
@@ -823,6 +867,9 @@ export const App = (): JSX.Element => {
     setStatus(t('status.pdf.building'));
     try {
       const path = await exportSessionPdf({ lanes, slides, layout, paper });
+      // Only once it is written. A cancelled dialog is not a use of the
+      // feature, and counting it would overstate every export in the set.
+      if (path) signal('Performance.exported', { kind: 'pdf' });
       setStatus(path ? t('status.saved', { path }) : t('status.cancelled.export'));
     } catch (err) {
       setStatus(t('status.failed.export', { message: messageOf(err) }));
@@ -834,6 +881,7 @@ export const App = (): JSX.Element => {
     setStatus(t('status.sheet.building'));
     try {
       const path = await exportBlankPdf(undefined, layout, paper);
+      if (path) signal('Performance.exported', { kind: 'blank' });
       setStatus(path ? t('status.saved', { path }) : t('status.cancelled'));
     } catch (err) {
       setStatus(t('status.failed.sheet', { message: messageOf(err) }));
@@ -882,6 +930,7 @@ export const App = (): JSX.Element => {
     setStatus(t('status.scan.reading'));
     try {
       const scan = await scanImageFile(file);
+      signal('Performance.imported', { kind: 'scan' });
       setLanes(scan.lanes);
       setSlides(scan.slides);
       setView(FULL);
@@ -930,6 +979,7 @@ export const App = (): JSX.Element => {
       // In Notes mode a MIDI file lands as notes and octaves, which is what it
       // is. In Hertz mode it lands as a frequency line, as before.
       const midi = await readMidiFile(file, { pitch: pitchMode });
+      signal('Performance.imported', { kind: 'midi' });
       setLanes(midi.lanes);
       setPaper(null);
       setView(FULL);
@@ -996,6 +1046,7 @@ export const App = (): JSX.Element => {
     try {
       const opened = await openSession(settings());
       if (!opened) return setStatus(t('status.cancelled.open'));
+      signal('Performance.imported', { kind: 'session' });
       applySession(opened.session);
       setStatus(t('status.opened', { path: opened.path }));
     } catch (err) {
@@ -1099,6 +1150,7 @@ export const App = (): JSX.Element => {
     setStatus('rendering…');
     try {
       const { path, truncated } = await exportWav(bounceInput(), progress('rendering'));
+      if (path) signal('Performance.exported', { kind: 'wav' });
       setStatus(
         !path
           ? 'cancelled'
@@ -1115,6 +1167,7 @@ export const App = (): JSX.Element => {
     setStatus('rendering…');
     try {
       const { path, notes } = await exportMidi(bounceInput(), progress('rendering'));
+      if (path) signal('Performance.exported', { kind: 'midi' });
       setStatus(path ? `saved ${path}: ${notes} notes` : 'cancelled');
     } catch (err) {
       setStatus(`MIDI export failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -1156,6 +1209,10 @@ export const App = (): JSX.Element => {
   };
 
   useEffect(() => window.oramics?.onCommand((command) => commands.current[command]?.()), []);
+
+  // Once a run, after the editor is up rather than while it is starting, so a
+  // launch that fails on the way here is not counted as a launch that worked.
+  useEffect(() => signal('App.launched'), []);
 
   /*
    * Space plays and stops.
@@ -1340,6 +1397,32 @@ export const App = (): JSX.Element => {
           >
             <ProjectorIcon />
           </button>
+          <MenuButton
+            className="icon"
+            title={t('help.title')}
+            label={<HelpIcon />}
+            items={[
+              ...HELP_LINKS.map((link) => ({
+                label: t(link.key),
+                onSelect: () => openHelpLink(link.url),
+              })),
+              // Hidden in a build that cannot report anyway, where the switch
+              // would promise a choice that has already been made for them.
+              ...(telemetryPossible()
+                ? [
+                    {
+                      label: t('help.telemetry'),
+                      title: t('help.telemetry.title'),
+                      checked: telemetryOn,
+                      onSelect: () => {
+                        setTelemetryEnabled(!telemetryOn);
+                        setTelemetryOn(!telemetryOn);
+                      },
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </div>
       </header>
 
