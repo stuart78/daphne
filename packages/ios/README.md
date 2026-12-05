@@ -35,7 +35,12 @@ For a device, set your Apple team id first:
 
 For something App Store Connect will accept:
 
-    DEVELOPMENT_TEAM=XXXXXXXXXX pnpm --filter @oramics/ios run build:archive
+    DEVELOPMENT_TEAM=XXXXXXXXXX \
+      TELEMETRYDECK_APP_ID=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX \
+      pnpm --filter @oramics/ios run build:archive
+
+Without `TELEMETRYDECK_APP_ID` the build still succeeds and the app simply
+reports nothing, which is the right answer for everything except a release.
 
 `build:device` leaves a `.app`, which cannot be uploaded. `build:archive`
 produces `build/Daphne.xcarchive` and exports `build/ipa`, writing the export
@@ -126,15 +131,31 @@ discovered at the upload:
   phone and iPad icons and the layered renditions that give the glass
   treatment on iOS 26 and later.
 - **`Daphne/PrivacyInfo.xcprivacy`**, declaring `UserDefaults` with reason
-  `CA92.1`. Bridge.swift keeps one key, the background colour. App Store
-  Connect audits the binary at ingestion and rejects an undeclared call as
+  `CA92.1`, and the two data types TelemetryDeck collects. App Store Connect
+  audits the binary at ingestion and rejects an undeclared call as
   ITMS-91053 without saying which API it found, so this is not optional and
-  it has to be a resource of the app target, not merely a file in the project.
-- **`ITSAppUsesNonExemptEncryption`**, false. The app makes no network
-  connections at all. Without the key, App Store Connect asks the export
+  it has to be a resource of the app target, not merely a file in the
+  project. The SDK ships a manifest of its own and the privacy report is the
+  union of the two, so the data types are stated twice on purpose.
+- **`ITSAppUsesNonExemptEncryption`**, false. The only outbound traffic is
+  the analytics, over ordinary HTTPS, and standard TLS for an app's own
+  communication is exempt. Without the key, App Store Connect asks the export
   compliance question on every upload.
 - **`LSSupportsOpeningDocumentsInPlace`**, false. The import picker uses
   `asCopy: true`, so a chosen file is copied rather than edited in place.
+- **`NSCameraUsageDescription`**. The sheet scanner is an
+  `<input type="file" accept="image/*">` in the page, and WKWebView answers
+  that with Photo Library, Take Photo and Choose File. Picking an existing
+  photo needs no key; Take Photo reaches the camera, and iOS terminates an app
+  that does that without a usage description. The crash would be one tap away
+  inside the Import menu, and a reviewer finding it is a rejection.
+
+- **TelemetryDeck**, pinned to the 2.x line in `project.yml`. Source rather
+  than a binary framework, so it compiles in and carries the app's own
+  signature. 3.0 is still in beta and wants Swift 6.2 language mode, which
+  this target deliberately does not use. `Telemetry.swift` sends four events
+  and reports nothing when `TELEMETRYDECK_APP_ID` is empty, which is what a
+  clone and an ordinary development build both get.
 
 Still to do, none of it in the repository:
 

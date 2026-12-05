@@ -123,14 +123,35 @@ const buildMenu = (send, s) => {
     { role: 'windowMenu' },
     {
       role: 'help',
+      // The same three links the editor's own question mark offers, in the
+      // same order. The canonical list is HELP_LINKS in packages/i18n, which
+      // this process cannot import; links.test.ts fails if these drift.
       submenu: [
-        {
-          label: s['menu.help.github'],
-          click: () => shell.openExternal('https://github.com/stuart78/daphne'),
-        },
+        { label: s['menu.help.manual'], click: () => shell.openExternal(HELP_URLS.manual) },
+        { label: s['menu.help.machine'], click: () => shell.openExternal(HELP_URLS.machine) },
+        { type: 'separator' },
+        { label: s['menu.help.github'], click: () => shell.openExternal(HELP_URLS.github) },
       ],
     },
   ]);
+};
+
+/**
+ * Where Help points, and the only addresses this process will ever open.
+ *
+ * The canonical list is HELP_LINKS in packages/i18n, which this process
+ * cannot import, for the reasons packages/i18n/src/shell.ts sets out.
+ * links.test.ts fails if the two drift apart.
+ *
+ * Exported because main.cjs checks a request from the renderer against it.
+ * The question mark in the editor's toolbar asks the shell to open one of
+ * these, and a renderer that could name any address it liked would be a way
+ * to turn a drawn file into an outbound request.
+ */
+const HELP_URLS = {
+  manual: 'https://signalfunctionset.com/projects/daphne/',
+  machine: 'https://signalfunctionset.com/guides/oramics-machine/',
+  github: 'https://github.com/stuart78/daphne',
 };
 
 /**
@@ -146,4 +167,4 @@ const installMenu = (send, strings) => {
   Menu.setApplicationMenu(buildMenu(send, strings));
 };
 
-module.exports = { installMenu };
+module.exports = { installMenu, HELP_URLS };

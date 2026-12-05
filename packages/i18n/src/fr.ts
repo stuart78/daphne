@@ -94,6 +94,10 @@ const raw: Dict = {
   'export.blank.letter.title': 'Imprimer une feuille vide sur du papier 8,5 x 11 po.',
 
   'theme.title': 'Thème',
+  'help.title': 'Ouvrir le manuel et le guide de la machine.',
+  'help.label': 'Aide',
+  'help.telemetry': 'Envoyer des statistiques anonymes',
+  'help.telemetry.title': 'Indiquer les fonctions utilisées, sans rien de ce que vous avez dessiné ni rien sur vous.',
   'projector.label': 'Projecteur',
   'projector.title': 'Ouvrir une deuxième fenêtre à diriger vers un projecteur ({keys}).',
 
@@ -397,6 +401,8 @@ const raw: Dict = {
   'menu.view.stop': 'Arrêt',
   'menu.view.pitchMode': 'Hauteur en hertz ou en notes',
   'menu.view.markMode': 'Notes en points ou en lignes',
+  'menu.help.manual': 'Manuel',
+  'menu.help.machine': 'À propos de la machine Oramics',
   'menu.help.github': 'Daphne sur GitHub',
 
   // -------------------------------------------------------------------------

@@ -40,10 +40,19 @@
 	<key>UILaunchScreen</key>
 	<dict/>
 
-	<!-- No encryption beyond what the OS itself provides, and the app makes no
-	     network connections at all. Declared here rather than left out, so
-	     App Store Connect stops asking the export compliance question on
-	     every single upload. -->
+	<!-- Filled from the build setting of the same name, which is empty unless
+	     the environment supplies it. Telemetry.swift treats an empty value as
+	     "do not report", so a clone of this repository builds an app that
+	     sends nothing and has to be deliberately given an id to change that. -->
+	<key>TelemetryDeckAppID</key>
+	<string>$(TELEMETRYDECK_APP_ID)</string>
+
+	<!-- No encryption beyond what the OS itself provides. The app's only
+	     outbound traffic is the analytics, over ordinary HTTPS, which is
+	     exempt: the question is about non-exempt encryption, and standard
+	     TLS used for an app's own communication is not that. Declared here
+	     rather than left out, so App Store Connect stops asking the export
+	     compliance question on every single upload. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 
@@ -53,6 +62,15 @@
 	     is no document browser and nothing writes back to the original. -->
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+
+	<!-- The sheet scanner is an <input type="file" accept="image/*"> in the web
+	     view, and WKWebView answers that with a sheet offering Photo Library,
+	     Take Photo and Choose File. Picking an existing photo needs nothing,
+	     but Take Photo reaches the camera, and iOS terminates an app that does
+	     that with no usage description. Without this key the crash is one tap
+	     away inside the Import menu. -->
+	<key>NSCameraUsageDescription</key>
+	<string>To photograph a printed sheet and read it onto the strips.</string>
 
 	<!-- The sheet is a wide strip of lanes read left to right. In portrait on a
 	     phone there is room for about three seconds of it, so the phone is

@@ -17,33 +17,118 @@
       :root {
         color-scheme: dark light;
         background: #0a090c;
+        --splash-ink: #e8e4dd;
+        --splash-accent: #ff7a4d;
       }
       @media (prefers-color-scheme: light) {
         :root {
           background: #f4f2ee;
+          --splash-ink: #1b1a1e;
+          --splash-accent: #d2521f;
         }
       }
       body {
         margin: 0;
       }
+
+      /*
+       * The splash.
+       *
+       * Everything it needs is in this file, because its whole job is the
+       * stretch before the stylesheet and the bundle have arrived. On a phone
+       * that stretch is long enough to look like a hang: WebKit spends a
+       * second or more starting its three helper processes before a line of
+       * our JavaScript runs, and the window is the background colour and
+       * nothing else for all of it.
+       *
+       * main.tsx takes it away once React has rendered.
+       */
+      #splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        font: 500 15px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif;
+        letter-spacing: 0.18em;
+        text-transform: lowercase;
+        color: var(--splash-ink);
+        opacity: 1;
+        transition: opacity 180ms ease-out;
+      }
+      #splash[hidden] {
+        display: none;
+      }
+      #splash.gone {
+        opacity: 0;
+        pointer-events: none;
+      }
+      /*
+       * A spot sweeping a line, which is what the machine did: the scanning
+       * dot crossing a painted slide. Two seconds a pass, so it reads as
+       * deliberate rather than as a progress bar that has stalled.
+       */
+      .splash-line {
+        position: relative;
+        width: 140px;
+        height: 2px;
+        background: currentColor;
+        opacity: 0.18;
+      }
+      .splash-line::after {
+        content: '';
+        position: absolute;
+        top: -2px;
+        left: 0;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--splash-accent);
+        animation: splash-sweep 2s ease-in-out infinite;
+      }
+      @keyframes splash-sweep {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(134px);
+        }
+      }
+      /*
+       * A sweeping dot is motion, and someone who has asked for less of it
+       * should get a mark that sits still rather than one that paces.
+       */
+      @media (prefers-reduced-motion: reduce) {
+        .splash-line::after {
+          animation: none;
+          left: 67px;
+        }
+      }
     </style>
     <script>
-      // The backgrounds of ui/styles.css, by theme. Kept short on purpose: it
-      // runs before anything else and only has to carry the first frame.
+      // The backgrounds of ui/styles.css, by theme, with the two colours the
+      // splash needs alongside them. Kept short on purpose: it runs before
+      // anything else and only has to carry the first frame.
       (function () {
-        var background = {
-          light: '#f4f2ee',
-          sepia: '#efe4d2',
-          blueprint: '#e9eff7',
-          dark: '#0a090c',
-          midnight: '#080b14',
-          phosphor: '#040905',
+        var themes = {
+          light: { bg: '#f4f2ee', ink: '#1b1a1e', accent: '#d2521f' },
+          sepia: { bg: '#efe4d2', ink: '#3a2a18', accent: '#a8532a' },
+          blueprint: { bg: '#e9eff7', ink: '#142338', accent: '#1f5fbf' },
+          dark: { bg: '#0a090c', ink: '#e8e4dd', accent: '#ff7a4d' },
+          midnight: { bg: '#080b14', ink: '#dde6f5', accent: '#4fc3f7' },
+          phosphor: { bg: '#040905', ink: '#c8f5cf', accent: '#4ade80' },
         };
         try {
           var chosen = window.localStorage.getItem('daphne:theme');
-          if (background[chosen]) {
+          var theme = themes[chosen];
+          if (theme) {
             document.documentElement.dataset.theme = chosen;
-            document.documentElement.style.background = background[chosen];
+            document.documentElement.style.background = theme.bg;
+            document.documentElement.style.setProperty('--splash-ink', theme.ink);
+            document.documentElement.style.setProperty('--splash-accent', theme.accent);
           }
         } catch (err) {
           // Storage can be refused. The media query above still applies.
@@ -52,6 +137,16 @@
     </script>
   </head>
   <body>
+    <!--
+      Outside #root rather than inside it. React clears its container on the
+      first render, which would take the splash with it at the moment React
+      mounts and before it has painted anything, leaving one blank frame. As a
+      sibling it survives until main.tsx removes it deliberately.
+    -->
+    <div id="splash" role="status" aria-live="polite">
+      <div class="splash-mark">daphne</div>
+      <div class="splash-line"></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

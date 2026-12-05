@@ -83,6 +83,10 @@ export const en = {
   'export.blank.letter.title': 'Prints an empty sheet on 8.5 x 11 paper.',
 
   'theme.title': 'Theme',
+  'help.title': 'Opens the manual and the guide to the machine.',
+  'help.label': 'Help',
+  'help.telemetry': 'Send anonymous usage counts',
+  'help.telemetry.title': 'Reports which features are used, with nothing you have drawn and nothing about you.',
   'projector.label': 'Projector',
   'projector.title': 'Opens a second window to point at a projector ({keys}).',
 
@@ -384,6 +388,8 @@ export const en = {
   'menu.view.stop': 'Stop',
   'menu.view.pitchMode': 'Pitch in Hertz or Notes',
   'menu.view.markMode': 'Notes as Dots or Lines',
+  'menu.help.manual': 'Manual',
+  'menu.help.machine': 'About the Oramics Machine',
   'menu.help.github': 'Daphne on GitHub',
 
   // -------------------------------------------------------------------------

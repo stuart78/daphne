@@ -11,9 +11,18 @@ import WebKit
 /// `bridge.js` says so where it defines them: there is no second display to put
 /// a projector window on, and there is no synchronous channel into native, so
 /// `autosaveNow` posts and returns.
-final class Bridge: NSObject {
+final class Bridge: NSObject, ObservableObject {
     /// The message handler's name, and so `webkit.messageHandlers.oramics`.
     static let channelName = "oramics"
+
+    /// Whether the editor has rendered and the launch cover can come off.
+    ///
+    /// Published rather than a callback because the cover is a SwiftUI view:
+    /// the one place that flips this is `pageReady`, and the one place that
+    /// reads it is `DaphneApp`. Written from the script message handler,
+    /// which WebKit calls on the main thread; the class carries no actor
+    /// annotation for the reason project.yml pins the language mode to 5.
+    @Published private(set) var pageHasRendered = false
 
     /// Set once the web view exists, for pushing commands into the page.
     weak var webView: WKWebView?
@@ -166,6 +175,19 @@ extension Bridge: WKScriptMessageHandlerWithReply {
             }
             replyHandler(nil, nil)
 
+        case "pageReady":
+            // Idempotent: the page can be reloaded, and a second cover is not
+            // put back, so a second signal must not be an error either.
+            pageHasRendered = true
+            replyHandler(nil, nil)
+
+        case "openExternal":
+            openExternal(args.first as? String, replyHandler: replyHandler)
+
+        case "setTelemetryEnabled":
+            Telemetry.setEnabled(args.first as? Bool ?? true)
+            replyHandler(nil, nil)
+
         case "log":
             let level = (args.first as? String) ?? "log"
             let text = (args.count > 1 ? args[1] as? String : nil) ?? ""
@@ -213,6 +235,32 @@ extension Bridge: WKScriptMessageHandlerWithReply {
             try? files.removeItem(at: staging)
             replyHandler(urls.first?.path, nil)
         }.present(picker, from: presenter)
+    }
+
+    /// Hand a Help link to the system, if it is one of ours.
+    ///
+    /// Checked against the three literals rather than against a pattern. The
+    /// page can be showing a performance file somebody else wrote, and
+    /// `UIApplication.open` will launch another app for a scheme it owns, so
+    /// an address the renderer chose freely is a way out of here. An exact
+    /// match has no edge cases to get wrong.
+    ///
+    /// The list is HELP_LINKS in packages/i18n. Nothing compiles these two
+    /// together, so links.test.ts checks this file as text.
+    private static let helpLinks: Set<String> = [
+        "https://signalfunctionset.com/projects/daphne/",
+        "https://signalfunctionset.com/guides/oramics-machine/",
+        "https://github.com/stuart78/daphne",
+    ]
+
+    private func openExternal(_ address: String?, replyHandler: @escaping (Any?, String?) -> Void) {
+        guard let address, Self.helpLinks.contains(address), let url = URL(string: address) else {
+            NSLog("[daphne] refused to open %@", address ?? "a missing address")
+            replyHandler(nil, "not a help link")
+            return
+        }
+        UIApplication.shared.open(url)
+        replyHandler(nil, nil)
     }
 
     private func openSession(replyHandler: @escaping (Any?, String?) -> Void) {

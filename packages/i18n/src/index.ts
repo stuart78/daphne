@@ -19,6 +19,7 @@ export { en } from './en.js';
 export { fr } from './fr.js';
 export type { Dict, Key } from './en.js';
 export { SHELL_KEYS, shellStrings, type ShellKey, type ShellStrings } from './shell.js';
+export { HELP_LINKS, type HelpLink } from './links.js';
 
 export type Locale = 'en' | 'fr-CA';
 
