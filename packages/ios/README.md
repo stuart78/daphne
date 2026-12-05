@@ -33,6 +33,15 @@ For a device, set your Apple team id first:
 
     DEVELOPMENT_TEAM=XXXXXXXXXX pnpm --filter @oramics/ios run build:device
 
+For something App Store Connect will accept:
+
+    DEVELOPMENT_TEAM=XXXXXXXXXX pnpm --filter @oramics/ios run build:archive
+
+`build:device` leaves a `.app`, which cannot be uploaded. `build:archive`
+produces `build/Daphne.xcarchive` and exports `build/ipa`, writing the export
+options as it goes so the team id stays in the environment and out of the
+repository.
+
 Three things are generated and none is committed: `Daphne/web`, which is a copy
 of `../app/dist`; `Daphne.xcodeproj`, which holds absolute paths and generated
 identifiers and conflicts on every merge; and `build`. Everything that decides
@@ -95,14 +104,51 @@ On an iPad Pro 13 simulator running iOS 27.2:
 
 - **The phone layout.** The editor is laid out for a desktop window. On an
   iPhone in landscape there are 402 points of height, the page does not scroll,
-  and everything below the pitch lane is unreachable. The iPad is fine. This is
-  the work left before the app is usable on a phone.
+  and everything below the pitch lane is unreachable. The iPad is fine. Fixed
+  in a change of its own against `packages/app`, which this branch does not
+  carry.
 - **MIDI.** iOS has no Web MIDI, so `packages/midi` has no input here. MIDI file
   import and export go through the file picker and are unaffected.
 - **Audio in the background.** The app has no `UIBackgroundModes`, so sound
   stops when it is not frontmost.
-- **An icon.** There is no asset catalogue yet, so the app shows the default
-  placeholder.
-- **Signing and notarising.** Only the simulator build is exercised. A device
-  build needs a team id, and shipping needs a provisioning profile that nobody
-  has made.
+- **Signing.** Only the simulator build is exercised here. The archive step
+  below is written but has never run signed, because that needs a team id.
+
+## Submitting
+
+What the project now carries, and why each piece is there rather than
+discovered at the upload:
+
+- **`Daphne/AppIcon.icon`**, drawn in Icon Composer. A `.icon` replaces an
+  asset catalogue's icon rather than sitting beside one, so there is no
+  `Assets.xcassets`, and its basename has to match
+  `ASSETCATALOG_COMPILER_APPICON_NAME`. `actool` turns the one file into the
+  phone and iPad icons and the layered renditions that give the glass
+  treatment on iOS 26 and later.
+- **`Daphne/PrivacyInfo.xcprivacy`**, declaring `UserDefaults` with reason
+  `CA92.1`. Bridge.swift keeps one key, the background colour. App Store
+  Connect audits the binary at ingestion and rejects an undeclared call as
+  ITMS-91053 without saying which API it found, so this is not optional and
+  it has to be a resource of the app target, not merely a file in the project.
+- **`ITSAppUsesNonExemptEncryption`**, false. The app makes no network
+  connections at all. Without the key, App Store Connect asks the export
+  compliance question on every upload.
+- **`LSSupportsOpeningDocumentsInPlace`**, false. The import picker uses
+  `asCopy: true`, so a chosen file is copied rather than edited in place.
+
+Still to do, none of it in the repository:
+
+1. Register the bundle id and create the app record in App Store Connect.
+2. Screenshots, iPhone 6.9 inch and iPad 13 inch, landscape on the phone
+   because the phone build is landscape only.
+3. Description, support URL, privacy policy URL, age rating.
+4. The privacy nutrition label: nothing is collected, which matches the
+   manifest above.
+5. `build:archive`, then upload the exported `.ipa` with Transporter or
+   Xcode's Organizer.
+
+One review risk worth preparing for: guideline 4.2, minimum functionality, is
+where web view wrappers get looked at. Everything here is bundled and served
+from the app itself, there is no remote content, and the thing is an
+instrument rather than a repackaged site. Worth saying so in the review notes
+rather than waiting to be asked.
