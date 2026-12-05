@@ -6,6 +6,8 @@ const { contextBridge, ipcRenderer } = require('electron');
  * filesystem, no shell, no node globals leak across.
  */
 contextBridge.exposeInMainWorld('oramics', {
+  platform: 'electron',
+
   saveFile: (bytes, name, kind) => ipcRenderer.invoke('oramics:save-file', bytes, name, kind),
   saveSession: (text) => ipcRenderer.invoke('oramics:save-session', text),
   openSession: () => ipcRenderer.invoke('oramics:open-session'),
@@ -30,6 +32,17 @@ contextBridge.exposeInMainWorld('oramics', {
     ipcRenderer.send('oramics:projector-hello');
     return () => ipcRenderer.removeListener('oramics:projector', listener);
   },
+
+  // The editor has rendered. Nothing to do here: the window is already up and
+  // index.html's own splash covered the gap. Defined so the surface the page
+  // sees is the same on both shells, which is what lets the renderer be one
+  // build. iOS is where this does something.
+  pageReady: () => {},
+
+  // Only ever called with one of the Help links. Main checks the address
+  // against its own allowlist and ignores anything else, so this cannot be
+  // turned into a way out of the sandbox by a crafted performance file.
+  openExternal: (url) => ipcRenderer.send('oramics:open-external', url),
 
   // Menu commands travel the other way. Only the command name crosses, never
   // an event object, so nothing from the main process leaks into the page.

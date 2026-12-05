@@ -20,6 +20,8 @@
   "menu.view.stop": "Arrêt",
   "menu.view.pitchMode": "Hauteur en hertz ou en notes",
   "menu.view.markMode": "Notes en points ou en lignes",
+  "menu.help.manual": "Manuel",
+  "menu.help.machine": "À propos de la machine Oramics",
   "menu.help.github": "Daphne sur GitHub",
   "dialog.save.title": "Enregistrer la pièce",
   "dialog.open.title": "Ouvrir une pièce",

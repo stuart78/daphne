@@ -66,6 +66,8 @@
   };
 
   window.oramics = {
+    platform: 'ios',
+
     saveFile: function (bytes, name, kind) {
       return ask('saveFile', [toBase64(bytes), name, kind]);
     },
@@ -121,6 +123,39 @@
       return function () {
         commandHandlers.delete(handler);
       };
+    },
+
+    /*
+     * The editor has rendered, so the native cover can come off.
+     *
+     * WebKit spends a second or more starting its three helper processes
+     * before a line of this file runs, and the window is a flat colour for
+     * all of it. Swift draws over the web view until this arrives. It is
+     * also the only honest signal: the navigation finishing says the HTML
+     * arrived, not that React has painted anything.
+     */
+    pageReady: function () {
+      tell('pageReady', []);
+    },
+
+    /*
+     * Open a Help link in Safari rather than in here.
+     *
+     * Following it in place would replace the instrument with a web page and
+     * leave no way back: there is no address bar and no back gesture out of
+     * a web view that is the whole app. Swift checks the address against the
+     * three it knows before handing it to the system.
+     */
+    openExternal: function (url) {
+      tell('openExternal', [url]);
+    },
+
+    /*
+     * The usage-counts switch, which lives in the editor's Help menu but has
+     * to be honoured by the Swift side, since that is what reports here.
+     */
+    setTelemetryEnabled: function (on) {
+      tell('setTelemetryEnabled', [!!on]);
     },
   };
   /*

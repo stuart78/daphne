@@ -21,10 +21,23 @@ settings:
     MARKETING_VERSION: 0.5.0
     CURRENT_PROJECT_VERSION: 1
 
+# TelemetryDeck, for anonymous usage counts. Source, not a binary framework,
+# so it compiles into the app and carries the app's own signature rather than
+# needing one of its own. 2.x rather than the 3.0 betas: 3 is unreleased, and
+# it wants Swift 6.2 language mode, which this target deliberately does not
+# use. See Daphne/Bridge.swift for what the app sends.
+packages:
+  TelemetryDeck:
+    url: https://github.com/TelemetryDeck/SwiftSDK
+    majorVersion: 2.14.2
+
 targets:
   Daphne:
     type: application
     platform: iOS
+
+    dependencies:
+      - package: TelemetryDeck
 
     sources:
       - path: Daphne
@@ -61,6 +74,11 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.oramics.daphne
+        # Read into Info.plist, and from there by Telemetry.swift. Empty in a
+        # clone and in an ordinary development build, which is what switches
+        # the reporting off; the release build is given it in the environment,
+        # the same way DEVELOPMENT_TEAM is, so it stays out of the repository.
+        TELEMETRYDECK_APP_ID: $(TELEMETRYDECK_APP_ID)
         PRODUCT_NAME: Daphne
         INFOPLIST_FILE: Daphne/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

@@ -20,6 +20,8 @@
   "menu.view.stop": "Stop",
   "menu.view.pitchMode": "Pitch in Hertz or Notes",
   "menu.view.markMode": "Notes as Dots or Lines",
+  "menu.help.manual": "Manual",
+  "menu.help.machine": "About the Oramics Machine",
   "menu.help.github": "Daphne on GitHub",
   "dialog.save.title": "Save performance",
   "dialog.open.title": "Open performance",

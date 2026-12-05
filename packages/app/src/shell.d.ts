@@ -29,8 +29,45 @@ export interface OramicsShell {
   projectorPost: (message: unknown) => void;
   /** In the projector: receive from the editor, asking for everything first. */
   onProjector: (handler: (message: unknown) => void) => () => void;
+  /**
+   * Which shell this is.
+   *
+   * Both shells define `window.oramics`, so its presence says only that the
+   * page is not in a plain browser. The stylesheet needs more than that: the
+   * header leaves 84 points clear for the macOS traffic lights, which an
+   * iPhone does not have and cannot spare.
+   *
+   * Optional, and absent means Electron, which is what the one caller
+   * assumed back when Electron was the only shell.
+   */
+  platform?: 'electron' | 'ios';
   /** Subscribe to menu commands. Returns an unsubscribe function. */
   onCommand: (handler: (command: ShellCommand) => void) => () => void;
+  /**
+   * The editor has rendered.
+   *
+   * Only iOS does anything with it, where a native cover sits over the web
+   * view for the seconds WebKit spends starting up. Optional because a build
+   * of the page can be older than a shell that calls it, and because the
+   * browser has no shell at all.
+   */
+  pageReady?: () => void;
+  /**
+   * Open a URL outside the app, in the user's browser.
+   *
+   * Never from page content: the help links are the only caller and they are
+   * literals in this repository. A web view that followed an arbitrary URL in
+   * place would strand someone on a web page with no way back to the editor.
+   */
+  openExternal?: (url: string) => void;
+  /**
+   * Pass on the answer to the usage-counts switch.
+   *
+   * iOS only. The native side reports the launch before the page is up, so
+   * it keeps its own copy of the answer rather than asking the page for it
+   * every time.
+   */
+  setTelemetryEnabled?: (on: boolean) => void;
 }
 
 /** What the menu can ask the editor window to do. */

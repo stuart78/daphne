@@ -15,6 +15,14 @@ packages/shell/release/
 # (entitlements) is committed.
 packages/shell/build-resources/icon.png
 
+# Local environment. The TelemetryDeck app id lives here rather than in the
+# repository, so that a clone, a fork and an ordinary `pnpm dev` all build an
+# app that reports nothing. Vite reads packages/app/.env.local on its own; the
+# iOS build takes TELEMETRYDECK_APP_ID from the environment instead.
+.env
+.env.*
+!.env.example
+
 # Signing material. Never commit these. A .p12 holds the private key that
 # proves software came from you; if it leaks, someone else can sign as you.
 # The certificate belongs in your keychain, in GitHub Actions secrets, and in
