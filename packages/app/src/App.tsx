@@ -74,6 +74,7 @@ import { PaintPad } from './ui/PaintPad.js';
 import { Ruler } from './ui/Ruler.js';
 import { MOD, shortcut } from './ui/shortcuts.js';
 import { THEMES, applyTheme, initialTheme, themeLabel, themeNote, type Theme } from './ui/theme.js';
+import { useShortWindow } from './ui/useShortWindow.js';
 import { FULL, follow, zoomAt, type View } from './ui/view.js';
 
 /** Matches the printed sheet: 300 mm of field at 10 mm/s. */
@@ -496,6 +497,17 @@ export const App = (): JSX.Element => {
   const [character, setCharacter] = useState(0.5);
   /** How eventful generated slides are — gaps, stacked ribbons, weight changes. */
   const [wildness, setWildness] = useState(0.4);
+  /**
+   * Whether the four slides are on screen.
+   *
+   * null follows the window: open where there is room for them and the strips
+   * both, folded where there is not. Once it has been set by hand the choice
+   * stands, so folding them on a desktop window does not spring back open the
+   * next time the window is resized.
+   */
+  const [slidesOpen, setSlidesOpen] = useState<boolean | null>(null);
+  const shortWindow = useShortWindow();
+  const showSlides = slidesOpen ?? !shortWindow;
   const [playing, setPlaying] = useState(false);
   const [globalSpeed, setGlobalSpeed] = useState(DEFAULT_SETTINGS.globalSpeed);
   const [vibratoCents, setVibratoCents] = useState(DEFAULT_SETTINGS.vibratoCents);
@@ -1661,158 +1673,170 @@ export const App = (): JSX.Element => {
         })}
       </main>
 
-      <section className="timbres">
+      <section className={showSlides ? 'timbres' : 'timbres folded'}>
         <div className="timbres-head">
-          <span className="muted">{t('timbre.head')}</span>
-          <div className="slide-tools">
-            <label title={t('timbre.character.title')}>
-              {t('timbre.character.low')}
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={character}
-                onChange={(e) => setCharacter(Number(e.target.value))}
-              />
-              {t('timbre.character.high')}
-            </label>
-            <label title={t('timbre.wildness.title')}>
-              {t('timbre.wildness.low')}
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={wildness}
-                onChange={(e) => setWildness(Number(e.target.value))}
-              />
-              {t('timbre.wildness.high')}
-            </label>
-            <button onClick={randomiseAll} title={t('timbre.randomiseAll.title')}>
-              {t('timbre.randomiseAll')}
-            </button>
-          </div>
-        </div>
-        <div className="timbres-grid">
-          {slides.map((field, i) => (
-            <div className="timbre" key={i}>
-              <div className="lane-label">
-                <strong>{t('timbre.name', { n: i + 1 })}</strong>
-                <span className="pan-group">
-                  <span className="muted small">{t('timbre.pan.left')}</span>
-                  <PanDot
-                    value={pan[i]!}
-                    onChange={(v) => panTimbre(i, v)}
-                    label={t('timbre.pan.aria', { n: i + 1 })}
-                    dim={fidelity.monoSum}
-                    title={
-                      fidelity.monoSum
-                        ? t('timbre.pan.mono.title')
-                        : t('timbre.pan.title', { position: panLabel(pan[i]!) })
-                    }
-                  />
-                  <span className="muted small">{t('timbre.pan.right')}</span>
-                </span>
-              </div>
-              {/* The four controls as their own row, so the name and the pan
-                  keep a line of their own and the row below lines up across
-                  all four timbres. */}
-              <div className="timbre-controls">
-                <span className="pick octave">
-                  <select
-                    className="preset"
-                    value={octaves[i]}
-                    title={t('timbre.octave.title', { n: i + 1 })}
-                    aria-label={t('timbre.octave.aria', { n: i + 1 })}
-                    onChange={(e) =>
-                      setOctaves((prev) =>
-                        prev.map((o, k) => (k === i ? Number(e.target.value) : o)),
-                      )
-                    }
-                  >
-                    {[-2, -1, 0, 1, 2].map((o) => (
-                      <option key={o} value={o}>
-                        {o === 0 ? '0' : o > 0 ? `+${o}` : String(o)}
-                      </option>
-                    ))}
-                  </select>
-                </span>
-                <span className="pick">
-                  <select
-                    className="preset"
-                    value={presets[i]}
-                    title={t('timbre.preset.title', { n: i + 1 })}
-                    onChange={(e) => applyPreset(i, e.target.value)}
-                  >
-                    <option value="" disabled>
-                      {t('timbre.preset.placeholder')}
-                    </option>
-                    {PRESETS.map((preset) => (
-                      <option key={preset.id} value={preset.id}>
-                        {t(`preset.${preset.id}`)}
-                      </option>
-                    ))}
-                    <option value="smooth">{t('preset.smooth')}</option>
-                  </select>
-                </span>
-                <span className="pick">
-                  <select
-                    className="preset"
-                    value={slip[i]}
-                    title={t('timbre.slip.title', { n: i + 1 })}
-                    aria-label={t('timbre.slip.aria', { n: i + 1 })}
-                    onChange={(e) =>
-                      setSlip((prev) => prev.map((v, k) => (k === i ? Number(e.target.value) : v)))
-                    }
-                  >
-                    {SLIPS.map((option) => (
-                      <option key={option.id} value={option.amount}>
-                        {t(`slip.${option.id}`)}
-                      </option>
-                    ))}
-                  </select>
-                </span>
-                <button
-                  className="dice"
-                  title={t('timbre.randomise.title', { n: i + 1 })}
-                  onClick={() => {
-                    randomiseSlide(i);
-                    setPreset(i, '');
-                  }}
-                >
-                  {t('timbre.randomise.label')}
-                </button>
-              </div>
-              <div className="timbre-pad">
-                <PaintPad
-                  field={field}
-                  width={SLIDE_WIDTH}
-                  height={SLIDE_HEIGHT}
-                  onChange={(f) => {
-                    updateSlide(i, f);
-                    setPreset(i, '');
-                  }}
-                  erasing={erasing}
-                  theme={theme}
-                  displayHeight={124}
-                  ghosts={ghosts[i]!}
+          {showSlides && <span className="muted">{t('timbre.head')}</span>}
+          <button
+            className="fold"
+            aria-expanded={showSlides}
+            onClick={() => setSlidesOpen(!showSlides)}
+            title={showSlides ? t('timbre.fold.hide.title') : t('timbre.fold.show.title')}
+          >
+            {showSlides ? t('timbre.fold.hide') : t('timbre.fold.show')}
+          </button>
+          {showSlides && (
+            <div className="slide-tools">
+              <label title={t('timbre.character.title')}>
+                {t('timbre.character.low')}
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={character}
+                  onChange={(e) => setCharacter(Number(e.target.value))}
                 />
-                {/* On the slide rather than in the header, so it cannot push the
-                    slide down when it appears. */}
-                {unison[i]!.voices > 1 && (
-                  <button
-                    className="unison-tag"
-                    title={t('timbre.unison.title')}
-                    onClick={() => setTimbreUnison(i, NO_UNISON)}
-                  >
-                    ×{unison[i]!.voices} ±{unison[i]!.cents}¢ ✕
-                  </button>
-                )}
-              </div>
+                {t('timbre.character.high')}
+              </label>
+              <label title={t('timbre.wildness.title')}>
+                {t('timbre.wildness.low')}
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={wildness}
+                  onChange={(e) => setWildness(Number(e.target.value))}
+                />
+                {t('timbre.wildness.high')}
+              </label>
+              <button onClick={randomiseAll} title={t('timbre.randomiseAll.title')}>
+                {t('timbre.randomiseAll')}
+              </button>
             </div>
-          ))}
+          )}
         </div>
+        {showSlides && (
+          <div className="timbres-grid">
+            {slides.map((field, i) => (
+              <div className="timbre" key={i}>
+                <div className="lane-label">
+                  <strong>{t('timbre.name', { n: i + 1 })}</strong>
+                  <span className="pan-group">
+                    <span className="muted small">{t('timbre.pan.left')}</span>
+                    <PanDot
+                      value={pan[i]!}
+                      onChange={(v) => panTimbre(i, v)}
+                      label={t('timbre.pan.aria', { n: i + 1 })}
+                      dim={fidelity.monoSum}
+                      title={
+                        fidelity.monoSum
+                          ? t('timbre.pan.mono.title')
+                          : t('timbre.pan.title', { position: panLabel(pan[i]!) })
+                      }
+                    />
+                    <span className="muted small">{t('timbre.pan.right')}</span>
+                  </span>
+                </div>
+                {/* The four controls as their own row, so the name and the pan
+                    keep a line of their own and the row below lines up across
+                    all four timbres. */}
+                <div className="timbre-controls">
+                  <span className="pick octave">
+                    <select
+                      className="preset"
+                      value={octaves[i]}
+                      title={t('timbre.octave.title', { n: i + 1 })}
+                      aria-label={t('timbre.octave.aria', { n: i + 1 })}
+                      onChange={(e) =>
+                        setOctaves((prev) =>
+                          prev.map((o, k) => (k === i ? Number(e.target.value) : o)),
+                        )
+                      }
+                    >
+                      {[-2, -1, 0, 1, 2].map((o) => (
+                        <option key={o} value={o}>
+                          {o === 0 ? '0' : o > 0 ? `+${o}` : String(o)}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                  <span className="pick">
+                    <select
+                      className="preset"
+                      value={presets[i]}
+                      title={t('timbre.preset.title', { n: i + 1 })}
+                      onChange={(e) => applyPreset(i, e.target.value)}
+                    >
+                      <option value="" disabled>
+                        {t('timbre.preset.placeholder')}
+                      </option>
+                      {PRESETS.map((preset) => (
+                        <option key={preset.id} value={preset.id}>
+                          {t(`preset.${preset.id}`)}
+                        </option>
+                      ))}
+                      <option value="smooth">{t('preset.smooth')}</option>
+                    </select>
+                  </span>
+                  <span className="pick">
+                    <select
+                      className="preset"
+                      value={slip[i]}
+                      title={t('timbre.slip.title', { n: i + 1 })}
+                      aria-label={t('timbre.slip.aria', { n: i + 1 })}
+                      onChange={(e) =>
+                        setSlip((prev) => prev.map((v, k) => (k === i ? Number(e.target.value) : v)))
+                      }
+                    >
+                      {SLIPS.map((option) => (
+                        <option key={option.id} value={option.amount}>
+                          {t(`slip.${option.id}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                  <button
+                    className="dice"
+                    title={t('timbre.randomise.title', { n: i + 1 })}
+                    onClick={() => {
+                      randomiseSlide(i);
+                      setPreset(i, '');
+                    }}
+                  >
+                    {t('timbre.randomise.label')}
+                  </button>
+                </div>
+                <div className="timbre-pad">
+                  <PaintPad
+                    field={field}
+                    width={SLIDE_WIDTH}
+                    height={SLIDE_HEIGHT}
+                    onChange={(f) => {
+                      updateSlide(i, f);
+                      setPreset(i, '');
+                    }}
+                    erasing={erasing}
+                    theme={theme}
+                    displayHeight={124}
+                    ghosts={ghosts[i]!}
+                  />
+                  {/* On the slide rather than in the header, so it cannot push the
+                      slide down when it appears. */}
+                  {unison[i]!.voices > 1 && (
+                    <button
+                      className="unison-tag"
+                      title={t('timbre.unison.title')}
+                      onClick={() => setTimbreUnison(i, NO_UNISON)}
+                    >
+                      ×{unison[i]!.voices} ±{unison[i]!.cents}¢ ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

@@ -272,6 +272,10 @@ export const en = {
   // -------------------------------------------------------------------------
   'timbre.head':
     'Each slide is one cycle of the wave. The scanning spot follows the top edge of the paint. A gap lets the spot fall to the bottom, and a second ribbon above it gives the spot a new edge to follow.',
+  'timbre.fold.show': 'Show slides',
+  'timbre.fold.show.title': 'Opens the four slides again.',
+  'timbre.fold.hide': 'Hide slides',
+  'timbre.fold.hide.title': 'Folds the four slides away to leave the strips more room.',
   'timbre.character.title': 'Shapes the generated stroke, from round and dull to spiky and bright.',
   'timbre.character.low': 'Round',
   'timbre.character.high': 'Spiky',

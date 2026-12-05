@@ -283,6 +283,10 @@ const raw: Dict = {
   // -------------------------------------------------------------------------
   'timbre.head':
     "Chaque plaque est un cycle de l'onde. Le spot d'analyse suit le bord supérieur de la peinture. Un trou laisse le spot tomber vers le bas, et un deuxième ruban au-dessus lui donne un nouveau bord à suivre.",
+  'timbre.fold.show': 'Afficher les plaques',
+  'timbre.fold.show.title': 'Rouvrir les quatre plaques.',
+  'timbre.fold.hide': 'Masquer les plaques',
+  'timbre.fold.hide.title': 'Replier les quatre plaques pour laisser plus de place aux bandes.',
   'timbre.character.title': 'Façonner le tracé engendré, du rond et sourd au pointu et brillant.',
   'timbre.character.low': 'Rond',
   'timbre.character.high': 'Pointu',
