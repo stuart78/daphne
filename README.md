@@ -505,6 +505,10 @@ TELEMETRYDECK_APP_ID=…        # the iOS build, read through Info.plist
 Absent or empty, the client is never constructed. That is the default for a
 clone, a fork and `pnpm dev`.
 
+For your own machine, put the first one in `packages/app/.env.local`, which
+Vite reads on its own and `.gitignore` keeps out of the repository. The iOS
+build takes the second from the environment, alongside `DEVELOPMENT_TEAM`.
+
 ## The projector
 
 **Projector** (⇧⌘P) opens a second window full screen on the external display,
