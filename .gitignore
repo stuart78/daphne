@@ -25,3 +25,9 @@ packages/shell/build-resources/icon.png
 *.certSigningRequest
 *.mobileprovision
 *.provisionprofile
+
+# iOS: the staged renderer copy, the generated Xcode project (see
+# packages/ios/project.yml) and xcodebuild's derived data.
+packages/ios/Daphne/web/
+packages/ios/Daphne.xcodeproj/
+packages/ios/build/

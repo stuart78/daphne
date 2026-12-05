@@ -1,0 +1,13 @@
+{
+  "name": "@oramics/ios",
+  "version": "0.5.0",
+  "private": true,
+  "description": "iOS shell: a WKWebView host for the renderer, with the oramics bridge in Swift",
+  "author": "Stuart Smith",
+  "scripts": {
+    "stage": "pnpm --filter @oramics/app run build && node stage.mjs",
+    "project": "pnpm run stage && xcodegen generate",
+    "build:sim": "pnpm run project && ./build.sh simulator",
+    "build:device": "pnpm run project && ./build.sh device"
+  }
+}
