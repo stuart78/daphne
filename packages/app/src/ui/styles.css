@@ -442,11 +442,18 @@ button.primary.on {
   letter-spacing: 0.1em;
 }
 
+/*
+ * The head wraps rather than squeezing. Its first child is a sentence, and in
+ * a non-wrapping row flex took the width out of that sentence rather than out
+ * of the controls: at a tablet's width it folded into a narrow column a
+ * quarter of the window tall.
+ */
 .timbres-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 14px;
+  row-gap: 6px;
   margin-bottom: 8px;
 }
 
@@ -466,6 +473,7 @@ button.primary.on {
   align-items: center;
   gap: 14px;
   flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .slide-tools label {
@@ -479,6 +487,92 @@ button.primary.on {
 
 .slide-tools input[type='range'] {
   width: 76px;
+}
+
+/*
+ * The slides fold away.
+ *
+ * On a phone in landscape the window is about 400px tall. The four slides want
+ * 337 of those and sat in a flex: 0 0 auto row, so every pixel of shrink fell
+ * on the strips, which collapsed to two dozen pixels with nothing to scroll.
+ * Folding the slides hands the strips the whole window, and the strips are
+ * what you play from.
+ */
+.timbres-head .fold {
+  flex: 0 0 auto;
+}
+
+.timbres.folded {
+  padding: 6px 16px;
+}
+
+.timbres.folded .timbres-head {
+  margin-bottom: 0;
+}
+
+/*
+ * A short window: a phone in landscape, or a very flat desktop one.
+ *
+ * The chrome gives back what padding it can, and the slides can no longer
+ * starve the strips even when they are open.
+ */
+@media (max-height: 620px) {
+  .bar {
+    padding: 6px 16px;
+    gap: 10px;
+    row-gap: 6px;
+  }
+
+  .tools {
+    padding: 4px 16px;
+  }
+
+  .timeline {
+    padding: 3px 16px;
+  }
+
+  /*
+   * The strips and the slides share what the chrome leaves, half each, and
+   * both scroll inside themselves. A basis of 0 is what makes it a half: left
+   * on auto, flex shares the shortfall in proportion to content height, and
+   * the strips are nearly three times the taller, so the slides came out a
+   * useless sliver. Fold the slides and the strips take the lot.
+   */
+  .lanes {
+    padding: 8px 16px;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .timbres {
+    padding: 8px 16px 10px;
+    flex: 1 1 0;
+    overflow-y: auto;
+  }
+
+  .timbres.folded {
+    padding: 4px 16px;
+    flex: 0 0 auto;
+    overflow-y: visible;
+  }
+
+  /* No room for a paragraph explaining the slides next to the slides. */
+  .timbres-head > .muted {
+    display: none;
+  }
+
+  /*
+   * The panel scrolls inside itself here, and the button that folds it away
+   * lives in its head. Pinned, so you can always get back out of it.
+   */
+  .timbres-head {
+    position: sticky;
+    top: -8px;
+    z-index: 1;
+    padding: 8px 0 4px;
+    margin: -8px 0 0;
+    background: var(--panel);
+  }
 }
 
 /* Mode switches on a lane's label line: pitch, the vibrato strip, the reverb. */
