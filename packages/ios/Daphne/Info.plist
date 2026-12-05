@@ -40,6 +40,20 @@
 	<key>UILaunchScreen</key>
 	<dict/>
 
+	<!-- No encryption beyond what the OS itself provides, and the app makes no
+	     network connections at all. Declared here rather than left out, so
+	     App Store Connect stops asking the export compliance question on
+	     every single upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+
+	<!-- The import picker is opened with asCopy: true, so a chosen file is
+	     copied into the app rather than edited where it sits. Saying so
+	     silences the build warning and is what the app actually does: there
+	     is no document browser and nothing writes back to the original. -->
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+
 	<!-- The sheet is a wide strip of lanes read left to right. In portrait on a
 	     phone there is room for about three seconds of it, so the phone is
 	     landscape only. An iPad is wide enough either way up. -->

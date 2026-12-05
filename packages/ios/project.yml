@@ -32,6 +32,7 @@ targets:
           - web
           - Info.plist
           - bridge.js
+          - PrivacyInfo.xcprivacy
       # Read out of the bundle at launch and injected into the page, so it has
       # to be a resource. Named here rather than left to xcodegen's guess,
       # because a .js it decides is nothing lands in no build phase at all and
@@ -43,12 +44,26 @@ targets:
       - path: Daphne/web
         type: folder
         buildPhase: resources
+      # The app icon, drawn in Icon Composer. A .icon replaces an asset
+      # catalog's icon rather than sitting beside one, so there is no
+      # Assets.xcassets here. Named explicitly for the same reason bridge.js
+      # is: left to xcodegen's guess it can land in no build phase, and the
+      # icon then goes missing from the bundle with no build error to say so.
+      - path: Daphne/AppIcon.icon
+        buildPhase: resources
+      # App Store Connect reads this out of the bundle at ingestion, so it has
+      # to be a resource of the app target rather than merely a file sitting
+      # in the project. One that is in the project but in no build phase is
+      # invisible to the audit, which then rejects the upload.
+      - path: Daphne/PrivacyInfo.xcprivacy
+        buildPhase: resources
 
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.oramics.daphne
         PRODUCT_NAME: Daphne
         INFOPLIST_FILE: Daphne/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Portrait is unusable: the sheet is a wide strip of lanes.
         TARGETED_DEVICE_FAMILY: '1,2'
         CODE_SIGN_STYLE: Automatic
