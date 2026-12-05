@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The app has no networking of any kind: no URLSession, no analytics, no
+	     third party SDKs, and the web view is served entirely from the bundle
+	     over the private daphne:// scheme. Nothing leaves the device, so there
+	     is nothing to declare as collected or tracked. -->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+
+	<!-- UserDefaults is a required reason API. Bridge.swift reads and writes
+	     one key, the editor's background colour, so the launch screen can
+	     match the theme the user left the app in. That is this app's own
+	     preference and nothing else's, which is what CA92.1 covers.
+
+	     This is not optional paperwork: App Store Connect audits the binary at
+	     ingestion, and an undeclared call to UserDefaults anywhere in it is
+	     rejected as ITMS-91053 without naming the API it found. -->
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
