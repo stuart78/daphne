@@ -82,6 +82,7 @@ export const en = {
   'export.blank.letter': 'Blank sheet (PDF), Letter…',
   'export.blank.letter.title': 'Prints an empty sheet on 8.5 x 11 paper.',
 
+  'more.title': 'Menu',
   'theme.title': 'Theme',
   'help.title': 'Opens the manual and the guide to the machine.',
   'help.label': 'Help',
@@ -274,8 +275,6 @@ export const en = {
   // -------------------------------------------------------------------------
   // Timbres
   // -------------------------------------------------------------------------
-  'timbre.head':
-    'Each slide is one cycle of the wave. The scanning spot follows the top edge of the paint. A gap lets the spot fall to the bottom, and a second ribbon above it gives the spot a new edge to follow.',
   'timbre.fold.show': 'Show slides',
   'timbre.fold.show.title': 'Opens the four slides again.',
   'timbre.fold.hide': 'Hide slides',

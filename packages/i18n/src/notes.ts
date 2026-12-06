@@ -128,6 +128,10 @@ export const NOTES: Partial<Record<Key, Note>> = {
     where: 'Export menu. This is the one a workshop prints.',
   },
   'export.blank.letter.title': { was: 'The same, on 8.5 x 11', where: 'Export menu.' },
+  'more.title': {
+    where:
+      'The single header button on a phone, which holds the file, import, export, theme, language and help menus. New: on a wider window these are seven separate controls.',
+  },
   'projector.title': {
     was: 'Projector window (⇧⌘P)',
     where: 'Tooltip, top bar. The shortcut is now filled in per platform.',
@@ -261,10 +265,6 @@ export const NOTES: Partial<Record<Key, Note>> = {
   // -------------------------------------------------------------------------
   // Timbres
   // -------------------------------------------------------------------------
-  'timbre.head': {
-    was: 'Each slide is one cycle of the wave. The spot rides the top edge; a gap drops the spot, and a second ribbon gives the loop something to jump to.',
-    where: 'Paragraph above the four slides. The old version had the spot riding and the loop jumping.',
-  },
   'timbre.character.title': {
     was: 'Spectral tilt of the generated stroke',
     where: 'Tooltip on the Round to Spiky slider.',

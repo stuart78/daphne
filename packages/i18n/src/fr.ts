@@ -93,6 +93,7 @@ const raw: Dict = {
   'export.blank.letter': 'Feuille vierge (PDF), Lettre…',
   'export.blank.letter.title': 'Imprimer une feuille vide sur du papier 8,5 x 11 po.',
 
+  'more.title': 'Menu',
   'theme.title': 'Thème',
   'help.title': 'Ouvrir le manuel et le guide de la machine.',
   'help.label': 'Aide',
@@ -285,8 +286,6 @@ const raw: Dict = {
   // -------------------------------------------------------------------------
   // Timbres
   // -------------------------------------------------------------------------
-  'timbre.head':
-    "Chaque plaque est un cycle de l'onde. Le spot d'analyse suit le bord supérieur de la peinture. Un trou laisse le spot tomber vers le bas, et un deuxième ruban au-dessus lui donne un nouveau bord à suivre.",
   'timbre.fold.show': 'Afficher les plaques',
   'timbre.fold.show.title': 'Rouvrir les quatre plaques.',
   'timbre.fold.hide': 'Masquer les plaques',

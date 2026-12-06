@@ -67,9 +67,10 @@ import {
   type LaneTrack,
   type SlideShape,
 } from './lanes.js';
+import { BarSlider } from './ui/BarSlider.js';
 import { DrawPad, type Tool } from './ui/DrawPad.js';
 import { useLocale } from './ui/locale.js';
-import { MenuButton } from './ui/MenuButton.js';
+import { MenuButton, type MenuAction } from './ui/MenuButton.js';
 import { PanDot } from './ui/PanDot.js';
 import { PaintPad } from './ui/PaintPad.js';
 import { Ruler } from './ui/Ruler.js';
@@ -80,6 +81,35 @@ import { FULL, follow, zoomAt, type View } from './ui/view.js';
 
 /** Matches the printed sheet: 300 mm of field at 10 mm/s. */
 const DURATION_S = 30;
+
+/**
+ * The machine's habits, in the order the tools row lists them.
+ *
+ * Named here because they are drawn twice: as a row of switches where there
+ * is room, and as one menu where there is not.
+ */
+const FIDELITY_KEYS = [
+  'servoScanner',
+  'linearPitchScale',
+  'relayLag',
+  'integerHzPitch',
+  'opticalAmplitude',
+  'monoSum',
+] as const;
+
+/**
+ * Whether this shell can open the projector.
+ *
+ * Only the desktop one can: it is a second window on a second display. iOS
+ * answers the call with a flat `false`, because an iPhone has no such thing
+ * and an iPad gets a second screen only as a scene the system grants, and a
+ * plain browser has no shell to answer at all. Both drew the button anyway
+ * and did nothing when it was pressed, which on a phone cost a slot in a
+ * header that has none to spare.
+ *
+ * Absent `platform` means Electron, the shell that predates the field.
+ */
+const canProject = window.oramics !== undefined && (window.oramics.platform ?? 'electron') === 'electron';
 
 /**
  * How often a slide being painted is pushed to the audio thread.
@@ -389,6 +419,19 @@ const HelpIcon = (): JSX.Element => (
       strokeLinecap="round"
     />
     <circle cx="7.1" cy="10.2" r="0.75" fill="currentColor" />
+  </svg>
+);
+
+/** Everything else in the header, where there is room for one button only. */
+const MoreIcon = (): JSX.Element => (
+  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false">
+    <path
+      d="M2.2 4 H11.8 M2.2 7 H11.8 M2.2 10 H11.8"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+    />
   </svg>
 );
 
@@ -1240,6 +1283,82 @@ export const App = (): JSX.Element => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  /*
+   * The header's file, look and help commands, in one place.
+   *
+   * Named here because the header draws them twice: as its own buttons and
+   * menus where there is room for seven controls, and as rows inside a single
+   * menu where there is room for one.
+   */
+  const importItems: MenuAction[] = [
+    { label: t('import.scan'), title: t('import.scan.title'), onSelect: () => void onScan() },
+    { label: t('import.midi'), title: t('import.midi.title'), onSelect: () => void onMidi() },
+  ];
+
+  const exportItems: MenuAction[] = [
+    { label: t('export.wav'), title: t('export.wav.title'), onSelect: () => void onExportWav() },
+    {
+      label: t('export.midi'),
+      title: t('export.midi.title'),
+      onSelect: () => void onExportMidi(),
+    },
+    {
+      label: t('export.pdf.legal'),
+      title: t('export.pdf.legal.title'),
+      onSelect: () => void onExport('legal'),
+    },
+    {
+      label: t('export.pdf.letter'),
+      title: t('export.pdf.letter.title', { seconds: DURATION_S }),
+      onSelect: () => void onExport('letter'),
+    },
+    {
+      label: t('export.blank.legal'),
+      title: t('export.blank.legal.title'),
+      onSelect: () => void onBlank('legal'),
+    },
+    {
+      label: t('export.blank.letter'),
+      title: t('export.blank.letter.title'),
+      onSelect: () => void onBlank('letter'),
+    },
+  ];
+
+  const themeItems: MenuAction[] = THEMES.map((th) => ({
+    label: themeLabel(th.id),
+    title: themeNote(th.id),
+    checked: theme === th.id,
+    onSelect: () => setTheme(th.id),
+  }));
+
+  const localeItems: MenuAction[] = LOCALES.map((option) => ({
+    label: t(option.nameKey),
+    checked: locale === option.id,
+    onSelect: () => setLocale(option.id),
+  }));
+
+  const helpItems: MenuAction[] = [
+    ...HELP_LINKS.map((link) => ({
+      label: t(link.key),
+      onSelect: () => openHelpLink(link.url),
+    })),
+    // Left out of a build that cannot report anyway, where the switch would
+    // promise a choice that has already been made for them.
+    ...(telemetryPossible()
+      ? [
+          {
+            label: t('help.telemetry'),
+            title: t('help.telemetry.title'),
+            checked: telemetryOn,
+            onSelect: () => {
+              setTelemetryEnabled(!telemetryOn);
+              setTelemetryOn(!telemetryOn);
+            },
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="app">
       <header className="bar">
@@ -1271,55 +1390,48 @@ export const App = (): JSX.Element => {
             </button>
           </div>
 
-          <label title={t('bar.speed.title')}>
-            {t('bar.speed')}
-            <input
-              type="range"
-              min={0.1}
-              max={3}
-              step={0.01}
-              value={globalSpeed}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setGlobalSpeed(v);
-                client.current!.send({ type: 'globalSpeed', value: v });
-              }}
-            />
-            <span className="value">{tnum(globalSpeed, 2)}x</span>
-          </label>
+          <BarSlider
+            label={t('bar.speed')}
+            title={t('bar.speed.title')}
+            min={0.1}
+            max={3}
+            step={0.01}
+            value={globalSpeed}
+            display={`${tnum(globalSpeed, 2)}x`}
+            compact={shortWindow}
+            onChange={(v) => {
+              setGlobalSpeed(v);
+              client.current!.send({ type: 'globalSpeed', value: v });
+            }}
+          />
 
           {delay ? (
-            <label title={t('bar.feedback.title')}>
-              {t('bar.feedback')}
-              <input
-                type="range"
-                min={0}
-                max={0.95}
-                step={0.01}
-                value={echoFeedback}
-                onChange={(e) => setEchoFeedback(Number(e.target.value))}
-              />
-              <span className="value">{Math.round(echoFeedback * 100)}%</span>
-            </label>
+            <BarSlider
+              label={t('bar.feedback')}
+              title={t('bar.feedback.title')}
+              min={0}
+              max={0.95}
+              step={0.01}
+              value={echoFeedback}
+              display={`${Math.round(echoFeedback * 100)}%`}
+              compact={shortWindow}
+              onChange={setEchoFeedback}
+            />
           ) : (
-            <label
+            <BarSlider
+              label={t(bend ? 'bar.bend' : 'bar.depth')}
               title={t(bend ? 'bar.bend.title' : 'bar.depth.title')}
-            >
-              {t(bend ? 'bar.bend' : 'bar.depth')}
-              <input
-                type="range"
-                min={0}
-                max={400}
-                step={1}
-                value={vibratoCents}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  setVibratoCents(v);
-                  client.current!.send({ type: 'vibratoDepth', cents: v });
-                }}
-              />
-              <span className="value">{vibratoCents}¢</span>
-            </label>
+              min={0}
+              max={400}
+              step={1}
+              value={vibratoCents}
+              display={`${vibratoCents}¢`}
+              compact={shortWindow}
+              onChange={(v) => {
+                setVibratoCents(v);
+                client.current!.send({ type: 'vibratoDepth', cents: v });
+              }}
+            />
           )}
 
           <span className="readout">
@@ -1328,101 +1440,77 @@ export const App = (): JSX.Element => {
         </div>
 
         <div className="controls right">
-          <button onClick={onOpen} title={t('file.open.title')}>
-            {t('file.open')}
-          </button>
-          <button onClick={onSave} title={t('file.save.title')}>
-            {t('file.save')}
-          </button>
-          <MenuButton
-            label={t('import.label')}
-            items={[
-              { label: t('import.scan'), title: t('import.scan.title'), onSelect: () => void onScan() },
-              { label: t('import.midi'), title: t('import.midi.title'), onSelect: () => void onMidi() },
-            ]}
-          />
-          <MenuButton
-            label={t('export.label')}
-            items={[
-              { label: t('export.wav'), title: t('export.wav.title'), onSelect: () => void onExportWav() },
-              { label: t('export.midi'), title: t('export.midi.title'), onSelect: () => void onExportMidi() },
-              {
-                label: t('export.pdf.legal'),
-                title: t('export.pdf.legal.title'),
-                onSelect: () => void onExport('legal'),
-              },
-              {
-                label: t('export.pdf.letter'),
-                title: t('export.pdf.letter.title', { seconds: DURATION_S }),
-                onSelect: () => void onExport('letter'),
-              },
-              {
-                label: t('export.blank.legal'),
-                title: t('export.blank.legal.title'),
-                onSelect: () => void onBlank('legal'),
-              },
-              {
-                label: t('export.blank.letter'),
-                title: t('export.blank.letter.title'),
-                onSelect: () => void onBlank('letter'),
-              },
-            ]}
-          />
-          <MenuButton
-            className="icon"
-            title={t('theme.title')}
-            label={<PaletteIcon />}
-            items={THEMES.map((th) => ({
-              label: themeLabel(th.id),
-              title: themeNote(th.id),
-              checked: theme === th.id,
-              onSelect: () => setTheme(th.id),
-            }))}
-          />
-          <MenuButton
-            className="icon"
-            title={t('lang.title')}
-            label={<LanguageIcon />}
-            items={LOCALES.map((option) => ({
-              label: t(option.nameKey),
-              checked: locale === option.id,
-              onSelect: () => setLocale(option.id),
-            }))}
-          />
-          <button
-            className="icon"
-            onClick={() => window.oramics?.toggleProjector()}
-            title={t('projector.title', { keys: shortcut('P', true) })}
-            aria-label={t('projector.label')}
-          >
-            <ProjectorIcon />
-          </button>
-          <MenuButton
-            className="icon"
-            title={t('help.title')}
-            label={<HelpIcon />}
-            items={[
-              ...HELP_LINKS.map((link) => ({
-                label: t(link.key),
-                onSelect: () => openHelpLink(link.url),
-              })),
-              // Hidden in a build that cannot report anyway, where the switch
-              // would promise a choice that has already been made for them.
-              ...(telemetryPossible()
-                ? [
-                    {
-                      label: t('help.telemetry'),
-                      title: t('help.telemetry.title'),
-                      checked: telemetryOn,
-                      onSelect: () => {
-                        setTelemetryEnabled(!telemetryOn);
-                        setTelemetryOn(!telemetryOn);
-                      },
-                    },
-                  ]
-                : []),
-            ]}
-          />
+          {shortWindow ? (
+            /*
+             * Everything that is not the transport, behind one button.
+             *
+             * Two buttons and five menus came to more than half the width of a
+             * phone's header, and the row they spilled onto was the row the
+             * strips wanted. Not one of them is touched while playing, so a
+             * press to reach them costs the performance nothing.
+             */
+            <MenuButton
+              className="icon"
+              title={t('more.title')}
+              label={<MoreIcon />}
+              items={[
+                {
+                  label: t('file.open'),
+                  title: t('file.open.title'),
+                  onSelect: () => void onOpen(),
+                },
+                {
+                  label: t('file.save'),
+                  title: t('file.save.title'),
+                  onSelect: () => void onSave(),
+                },
+                { label: t('import.label'), items: importItems },
+                { label: t('export.label'), items: exportItems },
+                { label: t('theme.title'), items: themeItems },
+                { label: t('lang.title'), items: localeItems },
+                { label: t('help.label'), items: helpItems },
+              ]}
+            />
+          ) : (
+            <>
+              <button onClick={onOpen} title={t('file.open.title')}>
+                {t('file.open')}
+              </button>
+              <button onClick={onSave} title={t('file.save.title')}>
+                {t('file.save')}
+              </button>
+              <MenuButton label={t('import.label')} items={importItems} />
+              <MenuButton label={t('export.label')} items={exportItems} />
+              <MenuButton
+                className="icon"
+                title={t('theme.title')}
+                label={<PaletteIcon />}
+                items={themeItems}
+              />
+              <MenuButton
+                className="icon"
+                title={t('lang.title')}
+                label={<LanguageIcon />}
+                items={localeItems}
+              />
+              {canProject && (
+                <button
+                  className="icon"
+                  onClick={() => window.oramics?.toggleProjector()}
+                  title={t('projector.title', { keys: shortcut('P', true) })}
+                  aria-label={t('projector.label')}
+                >
+                  <ProjectorIcon />
+                </button>
+              )}
+              <MenuButton
+                className="icon"
+                title={t('help.title')}
+                label={<HelpIcon />}
+                items={helpItems}
+              />
+            </>
+          )}
         </div>
       </header>
 
@@ -1483,26 +1571,36 @@ export const App = (): JSX.Element => {
         )}
 
         <span className="divider" aria-hidden="true" />
-        <span className="muted">{t('fidelity.label')}</span>
-        {(
-          [
-            'servoScanner',
-            'linearPitchScale',
-            'relayLag',
-            'integerHzPitch',
-            'opticalAmplitude',
-            'monoSum',
-          ] as const
-        ).map((key) => (
-          <label key={key} className="toggle" title={t(`fidelity.${key}.title`)}>
-            <input
-              type="checkbox"
-              checked={fidelity[key]}
-              onChange={(e) => patchFidelity({ [key]: e.target.checked })}
-            />
-            {t(`fidelity.${key}.label`)}
-          </label>
-        ))}
+        {shortWindow ? (
+          /*
+           * Six switches are two thirds of this row, and on a phone the row
+           * they push onto is a tenth of the screen. They are set once and
+           * then left alone, so behind a menu they cost a button instead.
+           */
+          <MenuButton
+            label={t('fidelity.label')}
+            items={FIDELITY_KEYS.map((key) => ({
+              label: t(`fidelity.${key}.label`),
+              title: t(`fidelity.${key}.title`),
+              checked: fidelity[key],
+              onSelect: () => patchFidelity({ [key]: !fidelity[key] }),
+            }))}
+          />
+        ) : (
+          <>
+            <span className="muted">{t('fidelity.label')}</span>
+            {FIDELITY_KEYS.map((key) => (
+              <label key={key} className="toggle" title={t(`fidelity.${key}.title`)}>
+                <input
+                  type="checkbox"
+                  checked={fidelity[key]}
+                  onChange={(e) => patchFidelity({ [key]: e.target.checked })}
+                />
+                {t(`fidelity.${key}.label`)}
+              </label>
+            ))}
+          </>
+        )}
         {status && <span className="status">{status}</span>}
       </section>
 
@@ -1758,7 +1856,6 @@ export const App = (): JSX.Element => {
 
       <section className={showSlides ? 'timbres' : 'timbres folded'}>
         <div className="timbres-head">
-          {showSlides && <span className="muted">{t('timbre.head')}</span>}
           <button
             className="fold"
             aria-expanded={showSlides}
