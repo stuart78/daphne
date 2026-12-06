@@ -122,7 +122,6 @@ interface Ctx {
   page: PDFPage;
   regular: PDFFont;
   bold: PDFFont;
-  mono: PDFFont;
   pal: Palette;
   /** Flip a top-down millimetre y into a bottom-up PDF point y. */
   Y: (yMm: number) => number;
@@ -976,7 +975,6 @@ const makeCtx = async (
     page,
     regular: await doc.embedFont(StandardFonts.Helvetica),
     bold: await doc.embedFont(StandardFonts.HelveticaBold),
-    mono: await doc.embedFont(StandardFonts.Courier),
     pal: palettes[gridStyle],
     Y: (yMm: number) => mmToPt(PAGE.heightMm - yMm),
     locale,

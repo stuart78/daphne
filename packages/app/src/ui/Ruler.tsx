@@ -68,7 +68,7 @@ export const Ruler = ({
     ctx.fillRect(view.from * w, h - 3, Math.max(2, span * w), 3);
 
     const step = gridStep(duration * span);
-    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
     ctx.textBaseline = 'top';
 
     const first = Math.ceil((view.from * duration) / step);

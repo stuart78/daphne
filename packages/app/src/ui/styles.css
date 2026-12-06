@@ -297,9 +297,18 @@ button.primary.on {
   font-size: 11px;
 }
 
+/*
+ * The readings: the speed, the depth, the seconds on show, the frequency.
+ *
+ * The same face as everything else, a size down. What a monospace font was
+ * really for here is that a reading must not jump about as it counts, and
+ * tabular figures give that on their own: every digit the width of every
+ * other, in the face the rest of the instrument is set in.
+ */
 .value,
 .readout {
-  font: 12px ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   min-width: 46px;
 }

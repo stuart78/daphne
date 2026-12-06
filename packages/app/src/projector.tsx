@@ -301,7 +301,7 @@ const Projector = (): JSX.Element => {
     // a room.
     const head = frame.heads.pitch ?? 0;
     ctx.fillStyle = INK.name;
-    ctx.font = `600 ${Math.max(13, Math.min(20, h * 0.024))}px ui-monospace, monospace`;
+    ctx.font = `600 ${Math.max(13, Math.min(20, h * 0.024))}px ui-sans-serif, system-ui, sans-serif`;
     ctx.fillText(`${(head * DURATION_S).toFixed(1)} s`, pad, h - pad - 2);
     ctx.textAlign = 'right';
     ctx.fillStyle = frame.playing ? INK.accent : INK.name;
