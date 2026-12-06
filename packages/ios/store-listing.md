@@ -203,7 +203,7 @@ sRGB with no alpha channel, which App Store Connect requires and which
 
 ## Version
 
-**0.5.0**, build 1, from `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in
+**1.0.0**, build 1, from `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in
 `project.yml`. There is no "What's New" field on a first release.
 
 ## Localisation

@@ -1,7 +1,7 @@
 {
   "name": "oramics",
   "private": true,
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "A drawn-sound DAW after Daphne Oram's Oramics machine",
   "type": "module",
   "scripts": {

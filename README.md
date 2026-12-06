@@ -11,7 +11,7 @@ slides and the speaker notes from the first half.
 
 ![The app with a piece on it](docs/images/app.png)
 
-**[Download v0.5.0](https://github.com/stuart78/daphne/releases/tag/v0.5.0)**
+**[Download v1.0.0](https://github.com/stuart78/daphne/releases/tag/v1.0.0)**
 for macOS, Windows or Linux. The macOS build is signed and notarised, so it
 opens normally. Windows is unsigned and SmartScreen will warn once.
 

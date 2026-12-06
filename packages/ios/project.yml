@@ -18,7 +18,7 @@ settings:
     # are not declared as doing so, and mode 6 turns each one into an actor
     # isolation error. Worth revisiting when WebKit's annotations catch up.
     SWIFT_VERSION: '5.0'
-    MARKETING_VERSION: 0.5.0
+    MARKETING_VERSION: 1.0.0
     CURRENT_PROJECT_VERSION: 1
 
 # TelemetryDeck, for anonymous usage counts. Source, not a binary framework,
