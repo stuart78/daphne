@@ -1889,6 +1889,11 @@ export const App = (): JSX.Element => {
             title={showSlides ? t('timbre.fold.hide.title') : t('timbre.fold.show.title')}
           >
             {showSlides ? t('timbre.fold.hide') : t('timbre.fold.show')}
+            {/*
+             * Which way the panel moves, not decoration. Folded, the button is
+             * the whole band and nothing else on it says that it opens.
+             */}
+            <span aria-hidden="true">{showSlides ? '▾' : '▴'}</span>
           </button>
           {showSlides && (
             <div className="slide-tools">

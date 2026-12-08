@@ -508,6 +508,7 @@ button.primary.on {
  */
 .timbres-head .fold {
   flex: 0 0 auto;
+  gap: 8px;
 }
 
 .timbres.folded {
@@ -574,6 +575,22 @@ button.primary.on {
     padding: 4px 16px;
     flex: 0 0 auto;
     overflow-y: visible;
+  }
+
+  /*
+   * Folded, the button is the band.
+   *
+   * It was a button the width of its own words sitting at one end of a band
+   * the width of the screen, which reads as a label that happens to be
+   * outlined rather than as the way back to the slides. Full width, with the
+   * name at one end and the arrow that says which way it opens at the other,
+   * it reads as the edge of the panel it pulls up, and it is the easiest
+   * thing on the screen to hit.
+   */
+  .timbres.folded .fold {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    min-height: 34px;
   }
 
   /*
