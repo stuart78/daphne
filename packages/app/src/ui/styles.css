@@ -515,7 +515,28 @@ button.primary.on {
  */
 .timbres-head .fold {
   flex: 0 0 auto;
-  gap: 8px;
+  gap: 7px;
+}
+
+/*
+ * The chevron the menus draw, pointing the way the panel moves. Typed as a
+ * character it is whatever the font happens to hold: another size and another
+ * weight in every theme, and sitting off the line of the words beside it.
+ */
+.fold .chev {
+  width: 5px;
+  height: 5px;
+  border-right: 1.3px solid currentColor;
+  border-bottom: 1.3px solid currentColor;
+  transform: rotate(-135deg);
+  /* The rotated square hangs above its box, so it is nudged down. */
+  margin-top: 2px;
+  opacity: 0.65;
+}
+
+.timbres:not(.folded) .fold .chev {
+  transform: rotate(45deg);
+  margin-top: -2px;
 }
 
 .timbres.folded {
@@ -579,25 +600,40 @@ button.primary.on {
   }
 
   .timbres.folded {
-    padding: 4px 16px;
+    padding: 0 16px;
     flex: 0 0 auto;
     overflow-y: visible;
   }
 
   /*
-   * Folded, the button is the band.
+   * Folded, the band is the button.
    *
-   * It was a button the width of its own words sitting at one end of a band
-   * the width of the screen, which reads as a label that happens to be
-   * outlined rather than as the way back to the slides. Full width, with the
-   * name at one end and the arrow that says which way it opens at the other,
-   * it reads as the edge of the panel it pulls up, and it is the easiest
-   * thing on the screen to hit.
+   * A bordered box the width of the screen, its name at one end and a mark at
+   * the other, is the shape of a menu, and it read as one sitting closed at
+   * the foot of the screen. The band already has an edge of its own and a
+   * colour of its own, so the button gives up its box and takes the whole of
+   * it, name and chevron together in the middle. That is how a drawer says it
+   * pulls up, and the whole band is the target.
    */
+  .timbres.folded .timbres-head {
+    padding: 0;
+    margin: 0;
+  }
+
   .timbres.folded .fold {
     flex: 1 1 auto;
-    justify-content: space-between;
-    min-height: 34px;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--muted);
+  }
+
+  .timbres.folded .fold:hover,
+  .timbres.folded .fold:active {
+    color: var(--ink);
   }
 
   /*

@@ -1912,10 +1912,10 @@ export const App = (): JSX.Element => {
           >
             {showSlides ? t('timbre.fold.hide') : t('timbre.fold.show')}
             {/*
-             * Which way the panel moves, not decoration. Folded, the button is
-             * the whole band and nothing else on it says that it opens.
+             * Which way the panel moves, not decoration. Folded, the band is
+             * the button and nothing else on it says that it opens.
              */}
-            <span aria-hidden="true">{showSlides ? '▾' : '▴'}</span>
+            <span className="chev" aria-hidden="true" />
           </button>
           {showSlides && (
             <div className="slide-tools">
