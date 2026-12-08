@@ -561,7 +561,15 @@ export const App = (): JSX.Element => {
     // The shell paints the window before the page loads, so it has to be told
     // what colour to paint it next time. Otherwise a theme picked by hand opens
     // on a frame of whatever the desktop is set to.
-    const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    //
+    // The panel rather than the page. On a phone this colour is not only the
+    // frame before the page arrives: it is the strip behind the status bar and
+    // the one under the home indicator for as long as the app runs, and both of
+    // those sit against the header and the slides panel rather than against the
+    // page behind them.
+    const background = getComputedStyle(document.documentElement)
+      .getPropertyValue('--panel')
+      .trim();
     if (background) window.oramics?.rememberBackground(background);
   }, [theme]);
   /*
