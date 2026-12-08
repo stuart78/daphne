@@ -1183,6 +1183,60 @@ button.pending:hover {
   }
 
   /*
+   * The two sliders take the rest of the row they land on.
+   *
+   * The header wraps to two rows at this width whatever is done to it, and it
+   * was leaving both of them ragged: a button, a button, and a third of the
+   * row empty. Letting the slider buttons grow fills the rows, and the two
+   * controls that are reached for most become the two largest targets in the
+   * header rather than the two smallest.
+   */
+  .bar > .controls:not(.right) .slider-menu {
+    flex: 1 1 auto;
+  }
+
+  .bar > .controls:not(.right) .slider-menu > button {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /*
+   * The menu button sits with the transport rather than floating between the
+   * two rows, which is where centring it in a two-row header put it.
+   */
+  .bar > .controls.right {
+    align-self: flex-start;
+  }
+
+  /*
+   * A slider's panel hangs from the bar, as wide as the bar, rather than from
+   * the right edge of the button that opened it.
+   *
+   * Hanging it from the button is right for a menu near the right of the
+   * window and wrong for these: Depth sits at the left edge, so its panel ran
+   * off the side of the screen and took the low end of the slider with it.
+   * From the bar, both ends are on screen whichever button opened it, and the
+   * slider gets the width of the window instead of 180 points of it, which on
+   * a phone is the difference between aiming at it and just moving it.
+   */
+  .bar {
+    position: relative;
+  }
+
+  .bar .slider-menu {
+    position: static;
+  }
+
+  .bar .slider-panel {
+    left: 16px;
+    right: 16px;
+  }
+
+  .bar .slider-panel input[type='range'] {
+    width: 100%;
+  }
+
+  /*
    * The slides panel's head packs into two rows rather than three.
    *
    * Its contents were a group of their own, so they could only wrap as a
