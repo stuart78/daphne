@@ -519,12 +519,19 @@ button.primary.on {
 }
 
 /*
- * A short window: a phone in landscape, or a very flat desktop one.
+ * A phone-sized window: short, narrow, or both.
  *
- * The chrome gives back what padding it can, and the slides can no longer
- * starve the strips even when they are open.
+ * Short is a phone in landscape, or a very flat desktop one. Narrow is a phone
+ * in portrait, where the height is fine and the width is less than the
+ * header's seven controls, less than a lane's label beside its mode switches,
+ * and less than four slides side by side.
+ *
+ * Both get the same answer. The chrome gives back what padding it can and
+ * shrinks its controls, and the strips and the slides stop competing for the
+ * window: they share it. Portrait has 850 points rather than 400, so the
+ * halves are roomier, but nothing else about the arrangement changes.
  */
-@media (max-height: 620px) {
+@media (max-height: 620px), (max-width: 620px) {
   .bar {
     padding: 6px 16px;
     gap: 10px;
@@ -556,6 +563,11 @@ button.primary.on {
     padding: 8px 16px 10px;
     flex: 1 1 0;
     overflow-y: auto;
+    /*
+     * A flick that runs past the end stops there, rather than handing what is
+     * left of itself to whatever is behind the panel.
+     */
+    overscroll-behavior: contain;
   }
 
   .timbres.folded {
@@ -566,7 +578,7 @@ button.primary.on {
 
   /*
    * Smaller controls, not only less padding around them. The bar holds two
-   * rows at this width however tightly it is packed, so what decides the
+   * rows at this size however tightly it is packed, so what decides the
    * height of the header is the height of a button, twice over.
    */
   .bar button,
@@ -591,8 +603,10 @@ button.primary.on {
   /*
    * The utilities go back to the right edge.
    *
-   * They are one button at this height, so the bar no longer wraps and there
-   * is room to push them over again. Said as a class rather than as another
+   * They are one button at this size, so the bar itself no longer wraps and
+   * there is room to push them over again. The group to their left may still
+   * wrap inside the width they leave, which is the narrow case further down.
+   * Said as a class rather than as another
    * `:last-child` so it outranks the rule that drops the margin for a wrapped
    * bar, rather than merely coming after it.
    */
@@ -1071,4 +1085,137 @@ button.pending:hover {
 .lane-label .mute.on {
   color: var(--accent);
   border-color: var(--accent);
+}
+
+/*
+ * A narrow window: a phone in portrait.
+ *
+ * Nothing here is about height. These are the rows that were laid out across a
+ * desktop's width and ran off the right edge of a phone held upright, and the
+ * rule for all of them is the same: wrap, or stack, but never scroll sideways.
+ * The sheet is already safe, since a strip is drawn to whatever width it is
+ * given and the view decides how much of the thirty seconds that is.
+ */
+@media (max-width: 620px) {
+  /*
+   * Four slides across a phone leaves 85 points each, which is narrower than
+   * the word Randomise. Two and two, and the panel scrolls to the second row.
+   */
+  .timbres-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /*
+   * Reaching that second row is one flick.
+   *
+   * The pads take every touch that lands on them, so what is left to drag the
+   * panel by is the label and the controls above each pad: enough to start a
+   * scroll, not enough to aim one. Snapping takes the aim out of it, and
+   * aligning on the end rather than the start brings a row to rest against
+   * the bottom of the panel, clear of the head pinned at the top.
+   *
+   * The margin under a slide goes with it. That margin is written for the
+   * lanes, which are a stack; inside a grid that already has a row gap it
+   * only doubled the gap and pushed the second row further out of sight.
+   */
+  .timbres {
+    scroll-snap-type: y proximity;
+  }
+
+  .timbres-grid .timbre {
+    margin-bottom: 0;
+    scroll-snap-align: end;
+  }
+
+  /*
+   * A lane's label and its mode switches wrap onto a second line instead of
+   * running past the edge. The switches lose the margin that pushes them
+   * right: alone on a line of their own, pushed right is just adrift.
+   */
+  .lane-label {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+
+  .pitch-tools,
+  .lane-tools {
+    margin-left: 0;
+  }
+
+  /*
+   * The hint beside each lane's name goes. It is a sentence explaining what
+   * the strip reads, which is worth a line on a desktop and worth more than a
+   * line here, where it would push the drawing surface itself off the screen.
+   * The manual still has every one of them.
+   */
+  .lanes .lane-label .muted.small {
+    display: none;
+  }
+
+  /*
+   * Every row that was one line across a desktop is allowed a second one.
+   *
+   * The header's left group holds the transport, two sliders and the frequency
+   * and does not fit; the pitch lane carries two pairs of switches and two
+   * menus. Each was a flex row that would sooner run off the edge than break,
+   * and each now breaks.
+   */
+  .bar {
+    gap: 8px;
+  }
+
+  .bar > .controls,
+  .pitch-tools,
+  .lane-tools {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  /*
+   * The header's left group takes the width the menu button leaves and wraps
+   * inside it, rather than claiming the width its contents want and pushing
+   * the button onto a line of its own. Two rows of header instead of three,
+   * and the third was carrying one button.
+   */
+  .bar > .controls:not(.right) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /*
+   * The slides panel's head packs into two rows rather than three.
+   *
+   * Its contents were a group of their own, so they could only wrap as a
+   * block and took a line below the fold button however much room was left
+   * beside it: a button on a line, two sliders on a line, a button on a line.
+   * Dropping the group's own box lets the fold button, the two sliders and
+   * Randomise flow as one row and break where they run out of width. It also
+   * ends the sideways scroll inside the panel, which was this group claiming
+   * the width it wanted rather than taking the width it was given.
+   *
+   * A third of the panel was going on the head, and the head is not what you
+   * opened the panel for.
+   */
+  .slide-tools {
+    display: contents;
+  }
+
+  .timbres-head {
+    gap: 10px;
+    row-gap: 6px;
+  }
+
+  .slide-tools input[type='range'] {
+    width: 56px;
+  }
+
+  /*
+   * A menu that names a key or a scale gives up its words before it gives up
+   * the edge. Select elements size themselves to their longest option and
+   * ignore the room they are in unless they are told they may shrink.
+   */
+  .pitch-tools select,
+  .lane-tools select {
+    min-width: 0;
+  }
 }

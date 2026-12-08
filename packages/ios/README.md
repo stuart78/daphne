@@ -107,11 +107,6 @@ On an iPad Pro 13 simulator running iOS 27.2:
 
 ## What is not done
 
-- **The phone layout.** The editor is laid out for a desktop window. On an
-  iPhone in landscape there are 402 points of height, the page does not scroll,
-  and everything below the pitch lane is unreachable. The iPad is fine. Fixed
-  in a change of its own against `packages/app`, which this branch does not
-  carry.
 - **MIDI.** iOS has no Web MIDI, so `packages/midi` has no input here. MIDI file
   import and export go through the file picker and are unaffected.
 - **Audio in the background.** The app has no `UIBackgroundModes`, so sound
@@ -160,8 +155,9 @@ discovered at the upload:
 Still to do, none of it in the repository:
 
 1. Register the bundle id and create the app record in App Store Connect.
-2. Screenshots, iPhone 6.9 inch and iPad 13 inch, landscape on the phone
-   because the phone build is landscape only.
+2. Screenshots, one iPhone size and one iPad size. Either orientation is
+   accepted and the phone runs both ways, so landscape is a choice rather
+   than the only option.
 3. Description, support URL, privacy policy URL, age rating.
 4. The privacy nutrition label: nothing is collected, which matches the
    manifest above.

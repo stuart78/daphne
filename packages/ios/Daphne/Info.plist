@@ -72,11 +72,14 @@
 	<key>NSCameraUsageDescription</key>
 	<string>To photograph a printed sheet and read it onto the strips.</string>
 
-	<!-- The sheet is a wide strip of lanes read left to right. In portrait on a
-	     phone there is room for about three seconds of it, so the phone is
-	     landscape only. An iPad is wide enough either way up. -->
+	<!-- Both ways up on a phone. A strip is drawn to whatever width it is given
+	     and the zoom decides how many of the thirty seconds that is, so portrait
+	     is a narrower view of the sheet rather than a clipped one. Upside down
+	     is left out: the phones that still offer it are the ones nobody is
+	     holding that way. An iPad has always been wide enough either way up. -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
+		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>

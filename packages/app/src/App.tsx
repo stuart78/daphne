@@ -76,7 +76,7 @@ import { PaintPad } from './ui/PaintPad.js';
 import { Ruler } from './ui/Ruler.js';
 import { MOD, shortcut } from './ui/shortcuts.js';
 import { THEMES, applyTheme, initialTheme, themeLabel, themeNote, type Theme } from './ui/theme.js';
-import { useShortWindow } from './ui/useShortWindow.js';
+import { useNarrowWindow, useShortWindow } from './ui/useWindowShape.js';
 import { FULL, follow, zoomAt, type View } from './ui/view.js';
 
 /** Matches the printed sheet: 300 mm of field at 10 mm/s. */
@@ -584,7 +584,20 @@ export const App = (): JSX.Element => {
    */
   const [slidesOpen, setSlidesOpen] = useState<boolean | null>(null);
   const shortWindow = useShortWindow();
-  const showSlides = slidesOpen ?? !shortWindow;
+  const narrowWindow = useNarrowWindow();
+  /*
+   * A phone-sized window, held either way. Landscape runs out of height and
+   * portrait runs out of width, but what has to give is the same in both: the
+   * header behind one button, the fidelity switches behind another, and the
+   * strips left as much of the window as there is.
+   */
+  const compact = shortWindow || narrowWindow;
+  /*
+   * The slides start folded on a phone held either way. Half of a portrait
+   * window is three strips of the nine, which is not enough of the sheet to
+   * work on, and the strips are what you play from. One press opens them.
+   */
+  const showSlides = slidesOpen ?? !compact;
   /**
    * Whether anonymous usage counts are being sent.
    *
@@ -1398,7 +1411,7 @@ export const App = (): JSX.Element => {
             step={0.01}
             value={globalSpeed}
             display={`${tnum(globalSpeed, 2)}x`}
-            compact={shortWindow}
+            compact={compact}
             onChange={(v) => {
               setGlobalSpeed(v);
               client.current!.send({ type: 'globalSpeed', value: v });
@@ -1414,7 +1427,7 @@ export const App = (): JSX.Element => {
               step={0.01}
               value={echoFeedback}
               display={`${Math.round(echoFeedback * 100)}%`}
-              compact={shortWindow}
+              compact={compact}
               onChange={setEchoFeedback}
             />
           ) : (
@@ -1426,7 +1439,7 @@ export const App = (): JSX.Element => {
               step={1}
               value={vibratoCents}
               display={`${vibratoCents}¢`}
-              compact={shortWindow}
+              compact={compact}
               onChange={(v) => {
                 setVibratoCents(v);
                 client.current!.send({ type: 'vibratoDepth', cents: v });
@@ -1440,7 +1453,7 @@ export const App = (): JSX.Element => {
         </div>
 
         <div className="controls right">
-          {shortWindow ? (
+          {compact ? (
             /*
              * Everything that is not the transport, behind one button.
              *
@@ -1571,7 +1584,7 @@ export const App = (): JSX.Element => {
         )}
 
         <span className="divider" aria-hidden="true" />
-        {shortWindow ? (
+        {compact ? (
           /*
            * Six switches are two thirds of this row, and on a phone the row
            * they push onto is a tenth of the screen. They are set once and
