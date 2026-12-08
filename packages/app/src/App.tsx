@@ -1418,38 +1418,51 @@ export const App = (): JSX.Element => {
             }}
           />
 
-          {delay ? (
-            <BarSlider
-              label={t('bar.feedback')}
-              title={t('bar.feedback.title')}
-              min={0}
-              max={0.95}
-              step={0.01}
-              value={echoFeedback}
-              display={`${Math.round(echoFeedback * 100)}%`}
-              compact={compact}
-              onChange={setEchoFeedback}
-            />
-          ) : (
-            <BarSlider
-              label={t(bend ? 'bar.bend' : 'bar.depth')}
-              title={t(bend ? 'bar.bend.title' : 'bar.depth.title')}
-              min={0}
-              max={400}
-              step={1}
-              value={vibratoCents}
-              display={`${vibratoCents}¢`}
-              compact={compact}
-              onChange={(v) => {
-                setVibratoCents(v);
-                client.current!.send({ type: 'vibratoDepth', cents: v });
-              }}
-            />
-          )}
+          {/*
+           * The depth and the frequency go, on a phone.
+           *
+           * The header holds two rows at this width and they were paying for
+           * a slider that is set once a session and a reading that says what
+           * you can already hear. The transport, the speed and the way in to
+           * everything else fit on one row without them, and the row they
+           * were costing goes to the strips.
+           */}
+          {!compact && (
+            <>
+              {delay ? (
+                <BarSlider
+                  label={t('bar.feedback')}
+                  title={t('bar.feedback.title')}
+                  min={0}
+                  max={0.95}
+                  step={0.01}
+                  value={echoFeedback}
+                  display={`${Math.round(echoFeedback * 100)}%`}
+                  compact={compact}
+                  onChange={setEchoFeedback}
+                />
+              ) : (
+                <BarSlider
+                  label={t(bend ? 'bar.bend' : 'bar.depth')}
+                  title={t(bend ? 'bar.bend.title' : 'bar.depth.title')}
+                  min={0}
+                  max={400}
+                  step={1}
+                  value={vibratoCents}
+                  display={`${vibratoCents}¢`}
+                  compact={compact}
+                  onChange={(v) => {
+                    setVibratoCents(v);
+                    client.current!.send({ type: 'vibratoDepth', cents: v });
+                  }}
+                />
+              )}
 
-          <span className="readout">
-            {hz > 0 ? `${tnum(hz, hz < 100 ? 1 : 0)} Hz` : t('bar.hz.empty')}
-          </span>
+              <span className="readout">
+                {hz > 0 ? `${tnum(hz, hz < 100 ? 1 : 0)} Hz` : t('bar.hz.empty')}
+              </span>
+            </>
+          )}
         </div>
 
         <div className="controls right">
