@@ -1799,32 +1799,46 @@ export const App = (): JSX.Element => {
                             {t('markmode.lines.label')}
                           </button>
                         </div>
+                        {/*
+                         * The same menu as the ones on a timbre, in the pick
+                         * that draws the app's own chevron. Left to the
+                         * browser they were a shorter box of a different
+                         * shape beside the switches on their own row.
+                         */}
                         <label className="small" title={t('tuning.key.title')}>
                           {t('tuning.key')}
-                          <select
-                            value={tuning.root}
-                            onChange={(e) => setTuning((t) => ({ ...t, root: Number(e.target.value) }))}
-                          >
-                            {noteNames().map((name, i) => (
-                              <option key={name} value={i}>
-                                {name}
-                              </option>
-                            ))}
-                          </select>
-                          <select
-                            value={tuning.scale}
-                            title={t('tuning.scale.title')}
-                            aria-label={t('tuning.scale')}
-                            onChange={(e) =>
-                              setTuning((prev) => ({ ...prev, scale: e.target.value }))
-                            }
-                          >
-                            {SCALES.map((scale) => (
-                              <option key={scale.id} value={scale.id}>
-                                {scaleName(scale)}
-                              </option>
-                            ))}
-                          </select>
+                          <span className="pick">
+                            <select
+                              className="preset"
+                              value={tuning.root}
+                              onChange={(e) =>
+                                setTuning((t) => ({ ...t, root: Number(e.target.value) }))
+                              }
+                            >
+                              {noteNames().map((name, i) => (
+                                <option key={name} value={i}>
+                                  {name}
+                                </option>
+                              ))}
+                            </select>
+                          </span>
+                          <span className="pick">
+                            <select
+                              className="preset"
+                              value={tuning.scale}
+                              title={t('tuning.scale.title')}
+                              aria-label={t('tuning.scale')}
+                              onChange={(e) =>
+                                setTuning((prev) => ({ ...prev, scale: e.target.value }))
+                              }
+                            >
+                              {SCALES.map((scale) => (
+                                <option key={scale.id} value={scale.id}>
+                                  {scaleName(scale)}
+                                </option>
+                              ))}
+                            </select>
+                          </span>
                         </label>
                       </>
                     )}

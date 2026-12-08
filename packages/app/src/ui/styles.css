@@ -336,9 +336,16 @@ button.primary.on {
   margin-bottom: 10px;
 }
 
+/*
+ * Centred, not on the baseline. The row mixes a name, a hint sentence, a mute
+ * and the mode switches, and a button holding an icon has no text baseline of
+ * its own: it falls back to its bottom edge, which left the mute sitting three
+ * pixels above everything beside it. A timbre's label line was already centred
+ * for the same reason.
+ */
 .lane-label {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 9px;
   margin-bottom: 3px;
 }
@@ -663,14 +670,30 @@ button.primary.on {
   color: var(--muted);
 }
 
-.pitch-tools select,
-.lane-tools select {
-  background: var(--control);
-  color: var(--ink);
-  border: 1px solid var(--control-line);
-  border-radius: 4px;
-  font: inherit;
-  padding: 2px 4px;
+/*
+ * A menu on a lane's label line is the control a timbre's menus are, at the
+ * height of the switches it sits beside. The browser's own box came out three
+ * pixels shorter than the buttons either side of it, with a chevron of
+ * another shape, and width that ignores the room it is in: these shrink.
+ */
+.pitch-tools .pick,
+.lane-tools .pick {
+  min-width: 0;
+}
+
+.pitch-tools .preset,
+.lane-tools .preset {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  height: 24px;
+  font-size: 11px;
+  padding: 0 17px 0 7px;
+}
+
+.pitch-tools .pick::after,
+.lane-tools .pick::after {
+  right: 7px;
 }
 
 .segmented {
@@ -1093,8 +1116,9 @@ button.pending:hover {
   opacity: 0.45;
 }
 
+/* The height of the switches it sits beside, not two pixels under them. */
 .lane-label .mute {
-  min-height: 22px;
+  min-height: 24px;
   padding: 0 6px;
   color: var(--muted);
 }
@@ -1278,15 +1302,5 @@ button.pending:hover {
 
   .slide-tools input[type='range'] {
     width: 56px;
-  }
-
-  /*
-   * A menu that names a key or a scale gives up its words before it gives up
-   * the edge. Select elements size themselves to their longest option and
-   * ignore the room they are in unless they are told they may shrink.
-   */
-  .pitch-tools select,
-  .lane-tools select {
-    min-width: 0;
   }
 }
