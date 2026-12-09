@@ -535,27 +535,6 @@ button.primary.on {
   gap: 7px;
 }
 
-/*
- * The chevron the menus draw, pointing the way the panel moves. Typed as a
- * character it is whatever the font happens to hold: another size and another
- * weight in every theme, and sitting off the line of the words beside it.
- */
-.fold .chev {
-  width: 5px;
-  height: 5px;
-  border-right: 1.3px solid currentColor;
-  border-bottom: 1.3px solid currentColor;
-  transform: rotate(-135deg);
-  /* The rotated square hangs above its box, so it is nudged down. */
-  margin-top: 2px;
-  opacity: 0.65;
-}
-
-.timbres:not(.folded) .fold .chev {
-  transform: rotate(45deg);
-  margin-top: -2px;
-}
-
 .timbres.folded {
   padding: 6px 16px;
 }
@@ -804,6 +783,11 @@ button.primary.on {
   position: relative;
 }
 
+/* The room the chevron needs beside the words, the same on every menu. */
+.menu-button > button {
+  gap: 7px;
+}
+
 .menu-list {
   position: absolute;
   top: calc(100% + 4px);
@@ -860,14 +844,9 @@ button.primary.on {
 }
 
 /*
- * A slider folded away under its own button, which goes on showing the
- * reading so that nothing has to be opened to see where the control is set.
- */
-.slider-menu button {
-  gap: 6px;
-}
-
-/*
+ * A slider folded away under its own button, which goes on showing the reading
+ * so that nothing has to be opened to see where the control is set.
+ *
  * The panel is sized by the slider rather than by the width a list of words
  * wants, and the slider is longer here than it could ever be in the row: 180
  * points against the 108 it has on a desktop.
@@ -1058,6 +1037,30 @@ button.primary.on {
   transform: rotate(45deg);
   opacity: 0.65;
   pointer-events: none;
+}
+
+/*
+ * The same chevron, drawn rather than typed, wherever the control can hold a
+ * child: a menu button, the speed menu on a phone, the button that folds the
+ * slides away. As a character it was whatever the font happened to hold,
+ * another size and another weight in every theme, and sitting off the line of
+ * the words beside it.
+ */
+.chev {
+  width: 5px;
+  height: 5px;
+  border-right: 1.3px solid currentColor;
+  border-bottom: 1.3px solid currentColor;
+  transform: rotate(45deg);
+  /* The rotated square hangs below its box, so it is nudged up. */
+  margin-top: -2px;
+  opacity: 0.65;
+}
+
+/* Folded, the panel opens upward, and the chevron says so. */
+.timbres.folded .chev {
+  transform: rotate(-135deg);
+  margin-top: 2px;
 }
 
 .dice:hover,

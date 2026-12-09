@@ -74,7 +74,7 @@ export const BarSlider = ({
       >
         {label}
         <span className="value">{display}</span>
-        <span aria-hidden="true">▾</span>
+        <span className="chev" aria-hidden="true" />
       </button>
       {open && <div className="menu-list slider-panel">{slider}</div>}
     </div>
