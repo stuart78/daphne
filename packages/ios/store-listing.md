@@ -9,15 +9,12 @@ draft.
 
 ## Identity
 
-**Name** (30) [6]
+**Name** (30) [20]
 
-    Daphne
+    Daphne - Drawn Sound
 
-App Store names are unique across the whole store, so this one may already be
-taken. If it is, the next choices in order:
-
-    Daphne: Drawn Sound          [19]
-    Daphne Oramics               [14]
+Plain `Daphne` was not free, so the record carries the hyphenated form. It is
+already set in App Store Connect.
 
 **Subtitle** (30) [24]
 
@@ -52,7 +49,7 @@ would buy nothing.
 
 ## Description
 
-(4000) [2662]
+(4000) [2984]
 
     Daphne is a drawn-sound instrument. You draw the sound, and it plays what
     you drew.
@@ -121,7 +118,9 @@ would buy nothing.
     some idea of what to build next. Four events, no personal information,
     nothing you have drawn, and a switch in the Help menu that stops it.
 
-    On iPhone the sheet is wide, so the app runs in landscape.
+    On iPhone it runs both ways up. The sheet is wide, so landscape shows
+    more of it at a readable size, and portrait shows more of the nine
+    strips at once.
 
 ## URLs
 
@@ -176,35 +175,54 @@ Tracking Transparency prompt is required.
     to.
 
     The app's only outbound traffic is anonymous analytics through
-    TelemetryDeck, which can be switched off from the question mark in the
-    toolbar, and the three Help links, which open in Safari.
+    TelemetryDeck, which can be switched off from the Help menu, behind the
+    question mark in the toolbar on iPad and behind the menu button at the
+    top right on iPhone, and the three Help links, which open in Safari.
 
     No account or sign-in is needed, and there is nothing to unlock. To hear
     it: draw a line across the Pitch lane at the top, then press play. The
     four painted panels at the bottom are the waveforms, and drawing on those
     changes the tone.
 
-    On iPhone the app is landscape only. The sheet is a wide strip of lanes
-    read left to right, and in portrait there is room for about three seconds
-    of it.
+    On iPhone the app runs in portrait and in landscape, and nothing is cut
+    off either way: a strip is drawn to whatever width it is given, and the
+    zoom at the top decides how many of the thirty seconds that is. Nothing
+    scrolls sideways in either orientation. In portrait the slides panel at
+    the bottom starts folded, and the button at its left opens it.
 
 ## Screenshots
 
-In `packages/ios/build/screenshots`, regenerated from `main` and flattened to
-sRGB with no alpha channel, which App Store Connect requires and which
+In `packages/ios/build/screenshots`, taken from the 1.0.0 build and flattened
+to sRGB with no alpha channel, which App Store Connect requires and which
 `simctl` does not produce on its own.
 
-| File | Size | Set |
+App Store Connect asks for one iPhone size and one iPad size and scales them
+down for everything smaller. The required iPhone slot is the medium display,
+6.1 inch or 6.3 inch, not the 6.9 inch one it used to be. The 6.9 inch pair
+goes up as well, in the optional large display slot, so the biggest phones
+get real pixels rather than an upscale.
+
+| File | Size | Slot |
 |---|---|---|
-| `iphone-6.9-1-editor.png` | 2868x1320 | iPhone 6.9 inch |
-| `iphone-6.9-2-slides.png` | 2868x1320 | iPhone 6.9 inch |
-| `ipad-13-1-full.png` | 2752x2064 | iPad 13 inch |
-| `ipad-13-2-lanes.png` | 2752x2064 | iPad 13 inch |
+| `iphone-6.3-1-editor.png` | 2622x1206 | iPhone medium display, required |
+| `iphone-6.3-2-slides.png` | 2622x1206 | iPhone medium display, required |
+| `iphone-6.9-1-editor.png` | 2868x1320 | iPhone large display, optional |
+| `iphone-6.9-2-slides.png` | 2868x1320 | iPhone large display, optional |
+| `ipad-13-1-full.png` | 2752x2064 | iPad 13 inch, required |
+| `ipad-13-2-lanes.png` | 2752x2064 | iPad 13 inch, required |
+
+Each pair is the same two scenes: the editor with the transport running, so
+the header shows a live frequency rather than the idle `No pitch`, and then
+the slides panel with the four painted waveforms showing.
 
 ## Version
 
 **1.0.0**, build 1, from `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in
 `project.yml`. There is no "What's New" field on a first release.
+
+The record is Apple ID 6843388641, bundle `net.oramics.daphne`, SKU
+`daphne-ios`. Its version string is set to 1.0.0 rather than 1.0 so that it
+matches `CFBundleShortVersionString` in the build.
 
 ## Localisation
 

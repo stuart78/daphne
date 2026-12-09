@@ -19,8 +19,8 @@
  * - "Hauteur" is the pitch. The height of a mark on the paper is its
  *   "position", because calling both of them "hauteur" makes every instruction
  *   about drawing read twice.
- * - "Bande" is a film strip, "plaque" a painted glass slide, and "défilement"
- *   the speed of the film through the machine.
+ * - "Bande" is a film strip, "plaque d'onde" a painted glass waveform slide,
+ *   and "défilement" the speed of the film through the machine.
  */
 
 import type { Dict, Key } from './en.js';
@@ -137,7 +137,7 @@ const raw: Dict = {
 
   'clear.title': 'Vider',
   'clear.all': 'Tout…',
-  'clear.all.title': 'Vider toutes les bandes et peindre de nouvelles plaques ({keys}).',
+  'clear.all.title': "Vider toutes les bandes et peindre de nouvelles plaques d'onde ({keys}).",
   'clear.lane.title': 'Vider la bande {lane}.',
 
   'reading.label': 'Valeurs lues',
@@ -149,7 +149,7 @@ const raw: Dict = {
   'fidelity.label': 'Fidélité',
   'fidelity.servoScanner.label': 'Analyseur à spot mobile',
   'fidelity.servoScanner.title':
-    "Lire chaque plaque avec un spot lumineux qui met du temps à se déplacer, comme à l'origine. Désactivé, la forme d'onde est lue instantanément.",
+    "Lire chaque plaque d'onde avec un spot lumineux qui met du temps à se déplacer, comme à l'origine. Désactivé, la forme d'onde est lue instantanément.",
   'fidelity.linearPitchScale.label': 'Hauteur en hertz',
   'fidelity.linearPitchScale.title':
     'Répartir la hauteur également en hertz, donc chaque octave occupe le double de la place de celle du dessous. Désactivé, la hauteur est répartie également par octave.',
@@ -286,10 +286,11 @@ const raw: Dict = {
   // -------------------------------------------------------------------------
   // Timbres
   // -------------------------------------------------------------------------
-  'timbre.fold.show': 'Afficher les plaques',
-  'timbre.fold.show.title': 'Rouvrir les quatre plaques.',
-  'timbre.fold.hide': 'Masquer les plaques',
-  'timbre.fold.hide.title': 'Replier les quatre plaques pour laisser plus de place aux bandes.',
+  'timbre.fold.show': "Afficher les plaques d'onde",
+  'timbre.fold.show.title': "Rouvrir les quatre plaques d'onde.",
+  'timbre.fold.hide': "Masquer les plaques d'onde",
+  'timbre.fold.hide.title':
+    "Replier les quatre plaques d'onde pour laisser plus de place aux bandes.",
   'timbre.character.title': 'Façonner le tracé engendré, du rond et sourd au pointu et brillant.',
   'timbre.character.low': 'Rond',
   'timbre.character.high': 'Pointu',
@@ -298,7 +299,7 @@ const raw: Dict = {
   'timbre.wildness.low': 'Calme',
   'timbre.wildness.high': 'Agité',
   'timbre.randomiseAll': 'Tout au hasard',
-  'timbre.randomiseAll.title': 'Peindre un nouveau tracé sur les quatre plaques.',
+  'timbre.randomiseAll.title': "Peindre un nouveau tracé sur les quatre plaques d'onde.",
   'timbre.name': 'Timbre {n}',
   'timbre.pan.left': 'G',
   'timbre.pan.right': 'D',
@@ -312,11 +313,11 @@ const raw: Dict = {
   'timbre.octave.title': "Décaler le timbre {n} de ce nombre d'octaves par rapport à la note.",
   'timbre.octave.aria': "Décalage d'octave du timbre {n}",
   'timbre.preset.placeholder': 'Préréglage',
-  'timbre.preset.title': 'Peindre une forme de départ sur la plaque {n}.',
+  'timbre.preset.title': "Peindre une forme de départ sur la plaque d'onde {n}.",
   'timbre.slip.title': 'Régler la dérive du timbre {n} par rapport aux autres.',
   'timbre.slip.aria': 'Dérive du timbre {n}',
   'timbre.randomise.label': 'Au hasard',
-  'timbre.randomise.title': 'Peindre un nouveau tracé sur la plaque {n}.',
+  'timbre.randomise.title': "Peindre un nouveau tracé sur la plaque d'onde {n}.",
   'timbre.unison.title':
     'Dessiner des copies désaccordées de ce timbre en orange. Cliquer pour revenir à une seule voix.',
 

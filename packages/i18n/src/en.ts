@@ -125,7 +125,7 @@ export const en = {
 
   'clear.title': 'Clear',
   'clear.all': 'Everything…',
-  'clear.all.title': 'Blanks every strip and paints fresh slides ({keys}).',
+  'clear.all.title': 'Blanks every strip and paints fresh waveform slides ({keys}).',
   'clear.lane.title': 'Blanks the {lane} strip.',
 
   'reading.label': 'Reading',
@@ -138,7 +138,7 @@ export const en = {
   'fidelity.label': 'Fidelity',
   'fidelity.servoScanner.label': 'Flying-spot scanner',
   'fidelity.servoScanner.title':
-    'Reads each slide with a spot of light that takes time to travel, as the original did. Switched off, the waveform is read instantly.',
+    'Reads each waveform slide with a spot of light that takes time to travel, as the original did. Switched off, the waveform is read instantly.',
   'fidelity.linearPitchScale.label': 'Pitch in Hertz',
   'fidelity.linearPitchScale.title':
     'Spaces pitch evenly in Hertz, so each octave takes twice the height of the one below. Switched off, pitch is spaced evenly by octave.',
@@ -275,10 +275,10 @@ export const en = {
   // -------------------------------------------------------------------------
   // Timbres
   // -------------------------------------------------------------------------
-  'timbre.fold.show': 'Show slides',
-  'timbre.fold.show.title': 'Opens the four slides again.',
-  'timbre.fold.hide': 'Hide slides',
-  'timbre.fold.hide.title': 'Folds the four slides away to leave the strips more room.',
+  'timbre.fold.show': 'Show waveform slides',
+  'timbre.fold.show.title': 'Opens the four waveform slides again.',
+  'timbre.fold.hide': 'Hide waveform slides',
+  'timbre.fold.hide.title': 'Folds the four waveform slides away to leave the strips more room.',
   'timbre.character.title': 'Shapes the generated stroke, from round and dull to spiky and bright.',
   'timbre.character.low': 'Round',
   'timbre.character.high': 'Spiky',
@@ -286,7 +286,7 @@ export const en = {
   'timbre.wildness.low': 'Calm',
   'timbre.wildness.high': 'Wild',
   'timbre.randomiseAll': 'Randomise all',
-  'timbre.randomiseAll.title': 'Paints a new stroke on all four slides.',
+  'timbre.randomiseAll.title': 'Paints a new stroke on all four waveform slides.',
   'timbre.name': 'Timbre {n}',
   'timbre.pan.left': 'L',
   'timbre.pan.right': 'R',
@@ -299,11 +299,11 @@ export const en = {
   'timbre.octave.title': 'Shifts timbre {n} this many octaves from the note.',
   'timbre.octave.aria': 'Octave offset for timbre {n}',
   'timbre.preset.placeholder': 'Preset',
-  'timbre.preset.title': 'Paints a starting shape on slide {n}.',
+  'timbre.preset.title': 'Paints a starting shape on waveform slide {n}.',
   'timbre.slip.title': 'Sets how far timbre {n} drifts from the others.',
   'timbre.slip.aria': 'Slip for timbre {n}',
   'timbre.randomise.label': 'Randomise',
-  'timbre.randomise.title': 'Paints a new stroke on slide {n}.',
+  'timbre.randomise.title': 'Paints a new stroke on waveform slide {n}.',
   'timbre.unison.title':
     'Draws detuned copies of this timbre as the orange echoes. Click to go back to one voice.',
 

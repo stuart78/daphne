@@ -7,7 +7,7 @@
     <!--
       The window opens before the stylesheet lands, and whatever colour it
       paints in that moment is a flash of the wrong theme. Stating the two
-      system backgrounds here, inline, means the first frame is already right
+      system panel colours here, inline, means the first frame is already right
       for a fresh install; the script below covers a theme that was chosen by
       hand, which need not be the one the desktop is set to. The app then sets
       data-theme itself and takes over.
@@ -16,13 +16,13 @@
     <style>
       :root {
         color-scheme: dark light;
-        background: #0a090c;
+        background: #141317;
         --splash-ink: #e8e4dd;
         --splash-accent: #ff7a4d;
       }
       @media (prefers-color-scheme: light) {
         :root {
-          background: #f4f2ee;
+          background: #fffdfa;
           --splash-ink: #1b1a1e;
           --splash-accent: #d2521f;
         }
@@ -109,17 +109,19 @@
       }
     </style>
     <script>
-      // The backgrounds of ui/styles.css, by theme, with the two colours the
-      // splash needs alongside them. Kept short on purpose: it runs before
-      // anything else and only has to carry the first frame.
+      // The panel colours of ui/styles.css, by theme, with the two colours
+      // the splash needs alongside them. The panel rather than the page: this
+      // colour is also the strip behind a phone's status bar, which sits
+      // against the header. Kept short on purpose: it runs before anything
+      // else and only has to carry the first frame.
       (function () {
         var themes = {
-          light: { bg: '#f4f2ee', ink: '#1b1a1e', accent: '#d2521f' },
-          sepia: { bg: '#efe4d2', ink: '#3a2a18', accent: '#a8532a' },
-          blueprint: { bg: '#e9eff7', ink: '#142338', accent: '#1f5fbf' },
-          dark: { bg: '#0a090c', ink: '#e8e4dd', accent: '#ff7a4d' },
-          midnight: { bg: '#080b14', ink: '#dde6f5', accent: '#4fc3f7' },
-          phosphor: { bg: '#040905', ink: '#c8f5cf', accent: '#4ade80' },
+          light: { bg: '#fffdfa', ink: '#1b1a1e', accent: '#d2521f' },
+          sepia: { bg: '#fdf6e8', ink: '#3a2a18', accent: '#a8532a' },
+          blueprint: { bg: '#f8fbff', ink: '#142338', accent: '#1f5fbf' },
+          dark: { bg: '#141317', ink: '#e8e4dd', accent: '#ff7a4d' },
+          midnight: { bg: '#101728', ink: '#dde6f5', accent: '#4fc3f7' },
+          phosphor: { bg: '#0a1109', ink: '#c8f5cf', accent: '#4ade80' },
         };
         try {
           var chosen = window.localStorage.getItem('daphne:theme');

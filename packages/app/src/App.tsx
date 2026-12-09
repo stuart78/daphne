@@ -76,7 +76,7 @@ import { PaintPad } from './ui/PaintPad.js';
 import { Ruler } from './ui/Ruler.js';
 import { MOD, shortcut } from './ui/shortcuts.js';
 import { THEMES, applyTheme, initialTheme, themeLabel, themeNote, type Theme } from './ui/theme.js';
-import { useShortWindow } from './ui/useShortWindow.js';
+import { useNarrowWindow, useShortWindow } from './ui/useWindowShape.js';
 import { FULL, follow, zoomAt, type View } from './ui/view.js';
 
 /** Matches the printed sheet: 300 mm of field at 10 mm/s. */
@@ -561,7 +561,15 @@ export const App = (): JSX.Element => {
     // The shell paints the window before the page loads, so it has to be told
     // what colour to paint it next time. Otherwise a theme picked by hand opens
     // on a frame of whatever the desktop is set to.
-    const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    //
+    // The panel rather than the page. On a phone this colour is not only the
+    // frame before the page arrives: it is the strip behind the status bar and
+    // the one under the home indicator for as long as the app runs, and both of
+    // those sit against the header and the slides panel rather than against the
+    // page behind them.
+    const background = getComputedStyle(document.documentElement)
+      .getPropertyValue('--panel')
+      .trim();
     if (background) window.oramics?.rememberBackground(background);
   }, [theme]);
   /*
@@ -584,7 +592,20 @@ export const App = (): JSX.Element => {
    */
   const [slidesOpen, setSlidesOpen] = useState<boolean | null>(null);
   const shortWindow = useShortWindow();
-  const showSlides = slidesOpen ?? !shortWindow;
+  const narrowWindow = useNarrowWindow();
+  /*
+   * A phone-sized window, held either way. Landscape runs out of height and
+   * portrait runs out of width, but what has to give is the same in both: the
+   * header behind one button, the fidelity switches behind another, and the
+   * strips left as much of the window as there is.
+   */
+  const compact = shortWindow || narrowWindow;
+  /*
+   * The slides start folded on a phone held either way. Half of a portrait
+   * window is three strips of the nine, which is not enough of the sheet to
+   * work on, and the strips are what you play from. One press opens them.
+   */
+  const showSlides = slidesOpen ?? !compact;
   /**
    * Whether anonymous usage counts are being sent.
    *
@@ -1398,49 +1419,62 @@ export const App = (): JSX.Element => {
             step={0.01}
             value={globalSpeed}
             display={`${tnum(globalSpeed, 2)}x`}
-            compact={shortWindow}
+            compact={compact}
             onChange={(v) => {
               setGlobalSpeed(v);
               client.current!.send({ type: 'globalSpeed', value: v });
             }}
           />
 
-          {delay ? (
-            <BarSlider
-              label={t('bar.feedback')}
-              title={t('bar.feedback.title')}
-              min={0}
-              max={0.95}
-              step={0.01}
-              value={echoFeedback}
-              display={`${Math.round(echoFeedback * 100)}%`}
-              compact={shortWindow}
-              onChange={setEchoFeedback}
-            />
-          ) : (
-            <BarSlider
-              label={t(bend ? 'bar.bend' : 'bar.depth')}
-              title={t(bend ? 'bar.bend.title' : 'bar.depth.title')}
-              min={0}
-              max={400}
-              step={1}
-              value={vibratoCents}
-              display={`${vibratoCents}¢`}
-              compact={shortWindow}
-              onChange={(v) => {
-                setVibratoCents(v);
-                client.current!.send({ type: 'vibratoDepth', cents: v });
-              }}
-            />
-          )}
+          {/*
+           * The depth and the frequency go, on a phone.
+           *
+           * The header holds two rows at this width and they were paying for
+           * a slider that is set once a session and a reading that says what
+           * you can already hear. The transport, the speed and the way in to
+           * everything else fit on one row without them, and the row they
+           * were costing goes to the strips.
+           */}
+          {!compact && (
+            <>
+              {delay ? (
+                <BarSlider
+                  label={t('bar.feedback')}
+                  title={t('bar.feedback.title')}
+                  min={0}
+                  max={0.95}
+                  step={0.01}
+                  value={echoFeedback}
+                  display={`${Math.round(echoFeedback * 100)}%`}
+                  compact={compact}
+                  onChange={setEchoFeedback}
+                />
+              ) : (
+                <BarSlider
+                  label={t(bend ? 'bar.bend' : 'bar.depth')}
+                  title={t(bend ? 'bar.bend.title' : 'bar.depth.title')}
+                  min={0}
+                  max={400}
+                  step={1}
+                  value={vibratoCents}
+                  display={`${vibratoCents}¢`}
+                  compact={compact}
+                  onChange={(v) => {
+                    setVibratoCents(v);
+                    client.current!.send({ type: 'vibratoDepth', cents: v });
+                  }}
+                />
+              )}
 
-          <span className="readout">
-            {hz > 0 ? `${tnum(hz, hz < 100 ? 1 : 0)} Hz` : t('bar.hz.empty')}
-          </span>
+              <span className="readout">
+                {hz > 0 ? `${tnum(hz, hz < 100 ? 1 : 0)} Hz` : t('bar.hz.empty')}
+              </span>
+            </>
+          )}
         </div>
 
         <div className="controls right">
-          {shortWindow ? (
+          {compact ? (
             /*
              * Everything that is not the transport, behind one button.
              *
@@ -1571,7 +1605,7 @@ export const App = (): JSX.Element => {
         )}
 
         <span className="divider" aria-hidden="true" />
-        {shortWindow ? (
+        {compact ? (
           /*
            * Six switches are two thirds of this row, and on a phone the row
            * they push onto is a tenth of the screen. They are set once and
@@ -1765,32 +1799,46 @@ export const App = (): JSX.Element => {
                             {t('markmode.lines.label')}
                           </button>
                         </div>
+                        {/*
+                         * The same menu as the ones on a timbre, in the pick
+                         * that draws the app's own chevron. Left to the
+                         * browser they were a shorter box of a different
+                         * shape beside the switches on their own row.
+                         */}
                         <label className="small" title={t('tuning.key.title')}>
                           {t('tuning.key')}
-                          <select
-                            value={tuning.root}
-                            onChange={(e) => setTuning((t) => ({ ...t, root: Number(e.target.value) }))}
-                          >
-                            {noteNames().map((name, i) => (
-                              <option key={name} value={i}>
-                                {name}
-                              </option>
-                            ))}
-                          </select>
-                          <select
-                            value={tuning.scale}
-                            title={t('tuning.scale.title')}
-                            aria-label={t('tuning.scale')}
-                            onChange={(e) =>
-                              setTuning((prev) => ({ ...prev, scale: e.target.value }))
-                            }
-                          >
-                            {SCALES.map((scale) => (
-                              <option key={scale.id} value={scale.id}>
-                                {scaleName(scale)}
-                              </option>
-                            ))}
-                          </select>
+                          <span className="pick">
+                            <select
+                              className="preset"
+                              value={tuning.root}
+                              onChange={(e) =>
+                                setTuning((t) => ({ ...t, root: Number(e.target.value) }))
+                              }
+                            >
+                              {noteNames().map((name, i) => (
+                                <option key={name} value={i}>
+                                  {name}
+                                </option>
+                              ))}
+                            </select>
+                          </span>
+                          <span className="pick">
+                            <select
+                              className="preset"
+                              value={tuning.scale}
+                              title={t('tuning.scale.title')}
+                              aria-label={t('tuning.scale')}
+                              onChange={(e) =>
+                                setTuning((prev) => ({ ...prev, scale: e.target.value }))
+                              }
+                            >
+                              {SCALES.map((scale) => (
+                                <option key={scale.id} value={scale.id}>
+                                  {scaleName(scale)}
+                                </option>
+                              ))}
+                            </select>
+                          </span>
                         </label>
                       </>
                     )}
@@ -1863,6 +1911,11 @@ export const App = (): JSX.Element => {
             title={showSlides ? t('timbre.fold.hide.title') : t('timbre.fold.show.title')}
           >
             {showSlides ? t('timbre.fold.hide') : t('timbre.fold.show')}
+            {/*
+             * Which way the panel moves, not decoration. Folded, the band is
+             * the button and nothing else on it says that it opens.
+             */}
+            <span className="chev" aria-hidden="true" />
           </button>
           {showSlides && (
             <div className="slide-tools">

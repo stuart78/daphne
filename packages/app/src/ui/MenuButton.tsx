@@ -75,7 +75,8 @@ export const MenuButton = ({ label, items, title, className }: MenuButtonProps):
         onClick={toggle}
       >
         {label}
-        {typeof label === 'string' ? ' ▾' : null}
+        {/* Only beside words: a button holding an icon says what it is. */}
+        {typeof label === 'string' ? <span className="chev" aria-hidden="true" /> : null}
       </button>
       {open && (
         <div className="menu-list" role="menu">

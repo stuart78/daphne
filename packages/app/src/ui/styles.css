@@ -121,6 +121,23 @@
   color-scheme: light;
 }
 
+/*
+ * Two control heights, and one place to say them.
+ *
+ * Everything on a toolbar is the first; everything on a lane's label line is
+ * the second. They used to be written out at each control, and three rules
+ * further down the file restated the toolbar height after the phone had
+ * already asked for a smaller one. Later and equally specific, they won: the
+ * transport, the tools and the zoom pair stayed at the desktop height while
+ * every button beside them came down, which is what made the rows on a phone
+ * come out ragged. Named here, a size cannot be contradicted by the order
+ * rules happen to sit in.
+ */
+:root {
+  --control-height: 30px;
+  --control-height-small: 24px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -252,7 +269,7 @@ button {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 30px;
+  min-height: var(--control-height);
   background: var(--control);
   color: var(--ink);
   border: 1px solid var(--control-line);
@@ -336,9 +353,16 @@ button.primary.on {
   margin-bottom: 10px;
 }
 
+/*
+ * Centred, not on the baseline. The row mixes a name, a hint sentence, a mute
+ * and the mode switches, and a button holding an icon has no text baseline of
+ * its own: it falls back to its bottom edge, which left the mute sitting three
+ * pixels above everything beside it. A timbre's label line was already centred
+ * for the same reason.
+ */
 .lane-label {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 9px;
   margin-bottom: 3px;
 }
@@ -508,6 +532,7 @@ button.primary.on {
  */
 .timbres-head .fold {
   flex: 0 0 auto;
+  gap: 7px;
 }
 
 .timbres.folded {
@@ -519,12 +544,19 @@ button.primary.on {
 }
 
 /*
- * A short window: a phone in landscape, or a very flat desktop one.
+ * A phone-sized window: short, narrow, or both.
  *
- * The chrome gives back what padding it can, and the slides can no longer
- * starve the strips even when they are open.
+ * Short is a phone in landscape, or a very flat desktop one. Narrow is a phone
+ * in portrait, where the height is fine and the width is less than the
+ * header's seven controls, less than a lane's label beside its mode switches,
+ * and less than four slides side by side.
+ *
+ * Both get the same answer. The chrome gives back what padding it can and
+ * shrinks its controls, and the strips and the slides stop competing for the
+ * window: they share it. Portrait has 850 points rather than 400, so the
+ * halves are roomier, but nothing else about the arrangement changes.
  */
-@media (max-height: 620px) {
+@media (max-height: 620px), (max-width: 620px) {
   .bar {
     padding: 6px 16px;
     gap: 10px;
@@ -556,25 +588,67 @@ button.primary.on {
     padding: 8px 16px 10px;
     flex: 1 1 0;
     overflow-y: auto;
+    /*
+     * A flick that runs past the end stops there, rather than handing what is
+     * left of itself to whatever is behind the panel.
+     */
+    overscroll-behavior: contain;
   }
 
   .timbres.folded {
-    padding: 4px 16px;
+    padding: 0 16px;
     flex: 0 0 auto;
     overflow-y: visible;
   }
 
   /*
-   * Smaller controls, not only less padding around them. The bar holds two
-   * rows at this width however tightly it is packed, so what decides the
-   * height of the header is the height of a button, twice over.
+   * Folded, the band is the button.
+   *
+   * A bordered box the width of the screen, its name at one end and a mark at
+   * the other, is the shape of a menu, and it read as one sitting closed at
+   * the foot of the screen. The band already has an edge of its own and a
+   * colour of its own, so the button gives up its box and takes the whole of
+   * it, name and chevron together in the middle. That is how a drawer says it
+   * pulls up, and the whole band is the target.
+   */
+  .timbres.folded .timbres-head {
+    padding: 0;
+    margin: 0;
+  }
+
+  .timbres.folded .fold {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--muted);
+  }
+
+  .timbres.folded .fold:hover,
+  .timbres.folded .fold:active {
+    color: var(--ink);
+  }
+
+  /*
+   * Smaller controls, not only less padding around them. What a row of chrome
+   * costs here is the height of a button, and there are three such rows above
+   * the strips before anything has been drawn.
+   */
+  :root {
+    --control-height: 26px;
+  }
+
+  /*
+   * The transport keeps its own wider padding: it is the control you reach
+   * for most, and here you reach for it with a thumb.
    */
   .bar button,
   .tools button,
-  .transport button,
   .tools .segmented button,
   .zoom .segmented button {
-    min-height: 26px;
     padding: 0 9px;
   }
 
@@ -591,8 +665,10 @@ button.primary.on {
   /*
    * The utilities go back to the right edge.
    *
-   * They are one button at this height, so the bar no longer wraps and there
-   * is room to push them over again. Said as a class rather than as another
+   * They are one button at this size, so the bar itself no longer wraps and
+   * there is room to push them over again. The group to their left may still
+   * wrap inside the width they leave, which is the narrow case further down.
+   * Said as a class rather than as another
    * `:last-child` so it outranks the rule that drops the margin for a wrapped
    * bar, rather than merely coming after it.
    */
@@ -632,14 +708,30 @@ button.primary.on {
   color: var(--muted);
 }
 
-.pitch-tools select,
-.lane-tools select {
-  background: var(--control);
-  color: var(--ink);
-  border: 1px solid var(--control-line);
-  border-radius: 4px;
-  font: inherit;
-  padding: 2px 4px;
+/*
+ * A menu on a lane's label line is the control a timbre's menus are, at the
+ * height of the switches it sits beside. The browser's own box came out three
+ * pixels shorter than the buttons either side of it, with a chevron of
+ * another shape, and width that ignores the room it is in: these shrink.
+ */
+.pitch-tools .pick,
+.lane-tools .pick {
+  min-width: 0;
+}
+
+.pitch-tools .preset,
+.lane-tools .preset {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--control-height-small);
+  font-size: 11px;
+  padding: 0 17px 0 7px;
+}
+
+.pitch-tools .pick::after,
+.lane-tools .pick::after {
+  right: 7px;
 }
 
 .segmented {
@@ -648,18 +740,19 @@ button.primary.on {
 
 .segmented button {
   padding: 0 9px;
-  min-height: 24px;
+  min-height: var(--control-height-small);
   font-size: 11px;
   border-radius: 0;
   color: var(--muted);
 }
 
+/* The corner every other control is drawn with, on the ends of the group. */
 .segmented button:first-child {
-  border-radius: 4px 0 0 4px;
+  border-radius: 5px 0 0 5px;
 }
 
 .segmented button:last-child {
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 5px 5px 0;
 }
 
 /*
@@ -688,6 +781,11 @@ button.primary.on {
 /* Import and Export: one button each, opening a short list. */
 .menu-button {
   position: relative;
+}
+
+/* The room the chevron needs beside the words, the same on every menu. */
+.menu-button > button {
+  gap: 7px;
 }
 
 .menu-list {
@@ -746,14 +844,9 @@ button.primary.on {
 }
 
 /*
- * A slider folded away under its own button, which goes on showing the
- * reading so that nothing has to be opened to see where the control is set.
- */
-.slider-menu button {
-  gap: 6px;
-}
-
-/*
+ * A slider folded away under its own button, which goes on showing the reading
+ * so that nothing has to be opened to see where the control is set.
+ *
  * The panel is sized by the slider rather than by the width a list of words
  * wants, and the slider is longer here than it could ever be in the row: 180
  * points against the 108 it has on a desktop.
@@ -906,7 +999,7 @@ button.primary.on {
   box-sizing: border-box;
   /* The height of a button in the bar. The type is a point smaller, which is
      all four controls across a quarter of the window will take. */
-  height: 30px;
+  height: var(--control-height);
   min-height: 0;
   padding: 0 9px;
   font: inherit;
@@ -944,6 +1037,30 @@ button.primary.on {
   transform: rotate(45deg);
   opacity: 0.65;
   pointer-events: none;
+}
+
+/*
+ * The same chevron, drawn rather than typed, wherever the control can hold a
+ * child: a menu button, the speed menu on a phone, the button that folds the
+ * slides away. As a character it was whatever the font happened to hold,
+ * another size and another weight in every theme, and sitting off the line of
+ * the words beside it.
+ */
+.chev {
+  width: 5px;
+  height: 5px;
+  border-right: 1.3px solid currentColor;
+  border-bottom: 1.3px solid currentColor;
+  transform: rotate(45deg);
+  /* The rotated square hangs below its box, so it is nudged up. */
+  margin-top: -2px;
+  opacity: 0.65;
+}
+
+/* Folded, the panel opens upward, and the chevron says so. */
+.timbres.folded .chev {
+  transform: rotate(-135deg);
+  margin-top: 2px;
 }
 
 .dice:hover,
@@ -1020,7 +1137,9 @@ button.icon svg {
  * happen to sit together.
  */
 .transport button {
-  min-height: 30px;
+  min-height: var(--control-height);
+  /* Wider than the rest, on every size. It is the control you reach for most,
+     and on a phone it is the one you reach for with a thumb. */
   padding: 0 14px;
   color: var(--ink);
 }
@@ -1031,13 +1150,13 @@ button.icon svg {
 
 /* The tool bar sits beside full-height buttons, so its toggle matches them. */
 .tools .segmented button {
-  min-height: 30px;
+  min-height: var(--control-height);
   font-size: inherit;
 }
 
 /* The two zoom buttons are one control, after the length they change. */
 .zoom .segmented button {
-  min-height: 30px;
+  min-height: var(--control-height);
 }
 
 /* A band whose Fidelity switch is off: still drawable, plainly not in use. */
@@ -1062,8 +1181,9 @@ button.pending:hover {
   opacity: 0.45;
 }
 
+/* The height of the switches it sits beside, not two pixels under them. */
 .lane-label .mute {
-  min-height: 22px;
+  min-height: var(--control-height-small);
   padding: 0 6px;
   color: var(--muted);
 }
@@ -1071,4 +1191,181 @@ button.pending:hover {
 .lane-label .mute.on {
   color: var(--accent);
   border-color: var(--accent);
+}
+
+/*
+ * A narrow window: a phone in portrait.
+ *
+ * Nothing here is about height. These are the rows that were laid out across a
+ * desktop's width and ran off the right edge of a phone held upright, and the
+ * rule for all of them is the same: wrap, or stack, but never scroll sideways.
+ * The sheet is already safe, since a strip is drawn to whatever width it is
+ * given and the view decides how much of the thirty seconds that is.
+ */
+@media (max-width: 620px) {
+  /*
+   * Four slides across a phone leaves 85 points each, which is narrower than
+   * the word Randomise. Two and two, and the panel scrolls to the second row.
+   */
+  .timbres-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /*
+   * Reaching that second row is one flick.
+   *
+   * The pads take every touch that lands on them, so what is left to drag the
+   * panel by is the label and the controls above each pad: enough to start a
+   * scroll, not enough to aim one. Snapping takes the aim out of it, and
+   * aligning on the end rather than the start brings a row to rest against
+   * the bottom of the panel, clear of the head pinned at the top.
+   *
+   * The margin under a slide goes with it. That margin is written for the
+   * lanes, which are a stack; inside a grid that already has a row gap it
+   * only doubled the gap and pushed the second row further out of sight.
+   */
+  .timbres {
+    scroll-snap-type: y proximity;
+  }
+
+  .timbres-grid .timbre {
+    margin-bottom: 0;
+    scroll-snap-align: end;
+  }
+
+  /*
+   * A lane's label and its mode switches wrap onto a second line instead of
+   * running past the edge. The switches lose the margin that pushes them
+   * right: alone on a line of their own, pushed right is just adrift.
+   */
+  .lane-label {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+
+  .pitch-tools,
+  .lane-tools {
+    margin-left: 0;
+  }
+
+  /*
+   * The hint beside each lane's name goes. It is a sentence explaining what
+   * the strip reads, which is worth a line on a desktop and worth more than a
+   * line here, where it would push the drawing surface itself off the screen.
+   * The manual still has every one of them.
+   */
+  .lanes .lane-label .muted.small {
+    display: none;
+  }
+
+  /*
+   * Every row that was one line across a desktop is allowed a second one.
+   *
+   * The header's left group holds the transport, two sliders and the frequency
+   * and does not fit; the pitch lane carries two pairs of switches and two
+   * menus. Each was a flex row that would sooner run off the edge than break,
+   * and each now breaks.
+   */
+  .bar {
+    gap: 8px;
+  }
+
+  .bar > .controls,
+  .pitch-tools,
+  .lane-tools {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  /*
+   * The header's left group takes the width the menu button leaves and wraps
+   * inside it, rather than claiming the width its contents want and pushing
+   * the button onto a line of its own. Two rows of header instead of three,
+   * and the third was carrying one button.
+   */
+  .bar > .controls:not(.right) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /*
+   * The two sliders take the rest of the row they land on.
+   *
+   * The header wraps to two rows at this width whatever is done to it, and it
+   * was leaving both of them ragged: a button, a button, and a third of the
+   * row empty. Letting the slider buttons grow fills the rows, and the two
+   * controls that are reached for most become the two largest targets in the
+   * header rather than the two smallest.
+   */
+  .bar > .controls:not(.right) .slider-menu {
+    flex: 1 1 auto;
+  }
+
+  .bar > .controls:not(.right) .slider-menu > button {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /*
+   * The menu button sits with the transport rather than floating between the
+   * two rows, which is where centring it in a two-row header put it.
+   */
+  .bar > .controls.right {
+    align-self: flex-start;
+  }
+
+  /*
+   * A slider's panel hangs from the bar, as wide as the bar, rather than from
+   * the right edge of the button that opened it.
+   *
+   * Hanging it from the button is right for a menu near the right of the
+   * window and wrong for these: Depth sits at the left edge, so its panel ran
+   * off the side of the screen and took the low end of the slider with it.
+   * From the bar, both ends are on screen whichever button opened it, and the
+   * slider gets the width of the window instead of 180 points of it, which on
+   * a phone is the difference between aiming at it and just moving it.
+   */
+  .bar {
+    position: relative;
+  }
+
+  .bar .slider-menu {
+    position: static;
+  }
+
+  .bar .slider-panel {
+    left: 16px;
+    right: 16px;
+  }
+
+  .bar .slider-panel input[type='range'] {
+    width: 100%;
+  }
+
+  /*
+   * The slides panel's head packs into two rows rather than three.
+   *
+   * Its contents were a group of their own, so they could only wrap as a
+   * block and took a line below the fold button however much room was left
+   * beside it: a button on a line, two sliders on a line, a button on a line.
+   * Dropping the group's own box lets the fold button, the two sliders and
+   * Randomise flow as one row and break where they run out of width. It also
+   * ends the sideways scroll inside the panel, which was this group claiming
+   * the width it wanted rather than taking the width it was given.
+   *
+   * A third of the panel was going on the head, and the head is not what you
+   * opened the panel for.
+   */
+  .slide-tools {
+    display: contents;
+  }
+
+  .timbres-head {
+    gap: 10px;
+    row-gap: 6px;
+  }
+
+  .slide-tools input[type='range'] {
+    width: 56px;
+  }
 }
