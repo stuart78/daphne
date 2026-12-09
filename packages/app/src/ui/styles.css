@@ -121,6 +121,23 @@
   color-scheme: light;
 }
 
+/*
+ * Two control heights, and one place to say them.
+ *
+ * Everything on a toolbar is the first; everything on a lane's label line is
+ * the second. They used to be written out at each control, and three rules
+ * further down the file restated the toolbar height after the phone had
+ * already asked for a smaller one. Later and equally specific, they won: the
+ * transport, the tools and the zoom pair stayed at the desktop height while
+ * every button beside them came down, which is what made the rows on a phone
+ * come out ragged. Named here, a size cannot be contradicted by the order
+ * rules happen to sit in.
+ */
+:root {
+  --control-height: 30px;
+  --control-height-small: 24px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -252,7 +269,7 @@ button {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 30px;
+  min-height: var(--control-height);
   background: var(--control);
   color: var(--ink);
   border: 1px solid var(--control-line);
@@ -637,16 +654,22 @@ button.primary.on {
   }
 
   /*
-   * Smaller controls, not only less padding around them. The bar holds two
-   * rows at this size however tightly it is packed, so what decides the
-   * height of the header is the height of a button, twice over.
+   * Smaller controls, not only less padding around them. What a row of chrome
+   * costs here is the height of a button, and there are three such rows above
+   * the strips before anything has been drawn.
+   */
+  :root {
+    --control-height: 26px;
+  }
+
+  /*
+   * The transport keeps its own wider padding: it is the control you reach
+   * for most, and here you reach for it with a thumb.
    */
   .bar button,
   .tools button,
-  .transport button,
   .tools .segmented button,
   .zoom .segmented button {
-    min-height: 26px;
     padding: 0 9px;
   }
 
@@ -722,7 +745,7 @@ button.primary.on {
   width: auto;
   max-width: 100%;
   min-width: 0;
-  height: 24px;
+  height: var(--control-height-small);
   font-size: 11px;
   padding: 0 17px 0 7px;
 }
@@ -738,18 +761,19 @@ button.primary.on {
 
 .segmented button {
   padding: 0 9px;
-  min-height: 24px;
+  min-height: var(--control-height-small);
   font-size: 11px;
   border-radius: 0;
   color: var(--muted);
 }
 
+/* The corner every other control is drawn with, on the ends of the group. */
 .segmented button:first-child {
-  border-radius: 4px 0 0 4px;
+  border-radius: 5px 0 0 5px;
 }
 
 .segmented button:last-child {
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 5px 5px 0;
 }
 
 /*
@@ -996,7 +1020,7 @@ button.primary.on {
   box-sizing: border-box;
   /* The height of a button in the bar. The type is a point smaller, which is
      all four controls across a quarter of the window will take. */
-  height: 30px;
+  height: var(--control-height);
   min-height: 0;
   padding: 0 9px;
   font: inherit;
@@ -1110,7 +1134,9 @@ button.icon svg {
  * happen to sit together.
  */
 .transport button {
-  min-height: 30px;
+  min-height: var(--control-height);
+  /* Wider than the rest, on every size. It is the control you reach for most,
+     and on a phone it is the one you reach for with a thumb. */
   padding: 0 14px;
   color: var(--ink);
 }
@@ -1121,13 +1147,13 @@ button.icon svg {
 
 /* The tool bar sits beside full-height buttons, so its toggle matches them. */
 .tools .segmented button {
-  min-height: 30px;
+  min-height: var(--control-height);
   font-size: inherit;
 }
 
 /* The two zoom buttons are one control, after the length they change. */
 .zoom .segmented button {
-  min-height: 30px;
+  min-height: var(--control-height);
 }
 
 /* A band whose Fidelity switch is off: still drawable, plainly not in use. */
@@ -1154,7 +1180,7 @@ button.pending:hover {
 
 /* The height of the switches it sits beside, not two pixels under them. */
 .lane-label .mute {
-  min-height: 24px;
+  min-height: var(--control-height-small);
   padding: 0 6px;
   color: var(--muted);
 }
